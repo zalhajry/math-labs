@@ -1359,7 +1359,7 @@ function diverPro(g,x,y,s,T){// s = body length unit; diver swims to the right, 
  g.save();g.strokeStyle='#2e8b57';g.lineWidth=3;for(let k=0;k<6;k++){const bx=W*(0.2+k*0.11);g.beginPath();g.moveTo(bx,sea-FS*0.4);for(let t=1;t<=6;t++)g.lineTo(bx+Math.sin(T*1.5+t*0.8+k)*FS*0.4,sea-FS*0.4-t*FS*0.55);g.stroke();}g.restore();
  fishArt(g,((T*30)%(W+200))-100,H*0.12,FS*0.6,'#f39c12',1);fishArt(g,W-((T*22+300)%(W+200))+100,H*0.5,FS*0.5,'#e74c3c',-1);fishArt(g,((T*26+500)%(W+200))-100,H*0.2,FS*0.45,'#f1c40f',1);
  // diver (big) on the left half
- const ds=Math.min(W*0.28,H*0.42),dx=W*0.28,dy=H*0.36+Math.sin(T*0.9)*FS*0.3;const D=diverPro(g,dx,dy,ds,T);
+ const ds=Math.min(W*0.26,H*0.42),dx=W*0.34,dy=H*0.36+Math.sin(T*0.9)*FS*0.3;const D=diverPro(g,dx,dy,ds,T);
  // bubbles from regulator
  g.save();g.strokeStyle='rgba(255,255,255,0.85)';g.lineWidth=1.5;for(let k=0;k<10;k++){const f=((T*0.45+k/10)%1),bx=D.rx+Math.sin(T*3+k)*FS*0.5,by=D.ry-f*H*0.38,r=FS*(0.15+0.25*(k%3)/2)*(0.6+f);g.globalAlpha=1-f*0.8;g.beginPath();g.arc(bx,by,r,0,7);g.stroke();}g.restore();
  // gauge console
