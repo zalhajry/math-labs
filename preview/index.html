@@ -123,6 +123,7 @@ table.mx td{text-align:center;padding:0}
 
 /* web app: no pen / clear tools */
 #pen,#clr{display:none!important}
+#stagew #sig{position:absolute!important;left:8px;bottom:6px;height:clamp(26px,8%,54px)!important;min-height:0!important;width:auto;opacity:.42;filter:brightness(0) drop-shadow(0 0 1px #fff)!important;z-index:3;pointer-events:none}
 #pgr{display:inline-flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;line-height:1!important;font-size:.78em!important;padding:.45em .9em!important;white-space:nowrap!important;box-sizing:border-box!important}
 @media (max-width:820px){#pgr{font-size:.72em!important;padding:.4em .75em!important}}
 /* steps one at a time in the same spot, each fading in as the last goes */
@@ -1727,6 +1728,7 @@ function loop(now){const pr=P[cur];const p=Math.min(1,(now-t0)/1400);
 go(0);requestAnimationFrame(loop);
 </script>
 <script>
+(function(){try{const sg=document.getElementById('sig'),sw=document.getElementById('stagew');if(sg&&sw)sw.appendChild(sg);}catch(e){}})();
 (function(){if(typeof CH!=='undefined')return;try{const ps=P.map(p=>+p.page).filter(x=>x);document.getElementById('pgr').textContent='من ص '+Math.min(...ps)+' إلى ص '+Math.max(...ps);}catch(e){}})();
 (function(){const mq=matchMedia('(orientation:portrait) and (max-width:820px)');const rs=renderSteps;
 let lastK=-1,lastS=-1;renderSteps=function(){const el=document.getElementById('steps');const o=el.querySelector('.st.cur');const oh=o?o.outerHTML:null;const same=(lastK===cur);const back=same&&step<lastS;rs.apply(this,arguments);if(same&&oh&&step!==lastS){const n=el.querySelector('.st.cur');if(n){n.classList.toggle('back',back);const t=document.createElement('div');t.innerHTML=oh;const g=t.firstChild;g.classList.remove('cur');g.classList.add('gone');if(back)g.classList.add('back');el.insertBefore(g,el.firstChild);setTimeout(()=>{g.remove();},520);}}lastK=cur;lastS=step;const was=document.body.classList.contains('solving');document.body.classList.toggle('solving',step>0);if(!mq.matches)return;if(step>0&&!was)window.scrollTo(0,0);if(step>0){requestAnimationFrame(()=>{const c=document.querySelector('#steps .st.cur');if(c)c.scrollIntoView({block:'nearest',behavior:'smooth'});});}else window.scrollTo(0,0);};})();
