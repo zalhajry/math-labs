@@ -550,7 +550,7 @@ go(0);requestAnimationFrame(loop);
 (function(){try{const ps=P.map(p=>+p.page).filter(x=>x);document.getElementById('pgr').textContent='من ص '+Math.min(...ps)+' إلى ص '+Math.max(...ps);}catch(e){}})();
 (function(){const mq=matchMedia('(orientation:portrait) and (max-width:820px)');const rs=renderSteps;
 renderSteps=function(){rs.apply(this,arguments);const was=document.body.classList.contains('solving');document.body.classList.toggle('solving',step>0);if(!mq.matches)return;if(step>0&&!was)window.scrollTo(0,0);if(step>0){requestAnimationFrame(()=>{const c=document.querySelector('#steps .st.cur');if(c)c.scrollIntoView({block:'nearest',behavior:'smooth'});});}else window.scrollTo(0,0);};})();
-if('serviceWorker' in navigator){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload();}});addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});}).catch(()=>{});});}
 </script>
 </body>
 </html>
