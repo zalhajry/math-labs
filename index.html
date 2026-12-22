@@ -102,6 +102,12 @@ table.tv th{background:var(--sky);color:#fff}
 #cnt{font-family:Arial,Roboto,sans-serif;font-weight:700;font-size:clamp(16px,1.7vw,36px);min-width:5vw;text-align:center;direction:ltr}
 @media (orientation:portrait){#main{flex-direction:column}#panel{flex:0 0 46%}#tabs{flex-wrap:wrap}.tab{flex:1 1 30%}}
 
+.mxw{direction:ltr;display:flex;align-items:center;gap:.45em;flex-wrap:wrap;font-family:Arial,Roboto,sans-serif;font-weight:700;font-size:clamp(14px,1.3vw,30px);color:#0b2f52;margin:.35em 0}
+table.mx{border-collapse:separate;border-spacing:.7em .12em;border-left:3px solid #0d3b66;border-right:3px solid #0d3b66;padding:0 .1em;
+ background:linear-gradient(#0d3b66,#0d3b66) left top/.45em 3px no-repeat,linear-gradient(#0d3b66,#0d3b66) left bottom/.45em 3px no-repeat,linear-gradient(#0d3b66,#0d3b66) right top/.45em 3px no-repeat,linear-gradient(#0d3b66,#0d3b66) right bottom/.45em 3px no-repeat}
+table.mx.det{background:none}
+table.mx td{text-align:center;padding:0}
+@media (orientation:portrait) and (max-width:820px){.mxw{font-size:15px}}
 #chs{flex:0 0 auto;display:flex;gap:.5vw;padding:.7vh .8vw 0;background:var(--skyl)}
 .chb{flex:1 1 0;min-width:0;border:2px solid var(--navy);background:#fff;color:var(--navy);border-radius:1.2vh;padding:.5vh .4vw;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
 .chb b{font-size:clamp(12px,1.1vw,24px)}
@@ -546,6 +552,28 @@ function arcA(g,x,y,r,a0,a1,col,w){g.save();g.strokeStyle=col||C.gold;g.lineWidt
 function rightMark(g,x,y,dx,dy,s){g.save();g.strokeStyle=C.navy;g.lineWidth=2;g.beginPath();g.moveTo(x+dx*s,y);g.lineTo(x+dx*s,y+dy*s);g.lineTo(x,y+dy*s);g.stroke();g.restore();}
 function poly(g,pts,fill,stroke,w){g.save();g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=w||Math.max(2.5,FS*0.13);g.lineJoin='round';g.stroke();}g.restore();}
 function sky(g,W,H,h){const gr=g.createLinearGradient(0,0,0,H*h);if(!gr||!gr.addColorStop)return;gr.addColorStop(0,'#d8eefb');gr.addColorStop(1,'#f5fbff');g.fillStyle=gr;g.fillRect(0,0,W,H*h);}
+/* matrix as HTML (for steps) */
+function MX(m){const t='<table class="mx'+(m.det?' det':'')+'">'+m.r.map(r=>'<tr>'+r.map(c=>'<td>'+HT(String(c))+'</td>').join('')+'</tr>').join('')+'</table>';
+ return '<div class="mxw">'+(m.n?'<span>'+HT(m.n)+' =</span>':'')+t+(m.v!==undefined?'<span>= '+HT(String(m.v))+'</span>':'')+(m.after?'<span>'+HT(m.after)+'</span>':'')+'</div>';}
+/* matrix on canvas */
+function mtx(g,cx,cy,M,o){o=o||{};const R=M.length,Cn=M[0].length,s=o.s||FS*0.95;g.save();g.font=font(700,s);
+ let cw=0;M.forEach(r=>r.forEach(c=>{cw=Math.max(cw,g.measureText(String(c)).width);}));cw+=s*0.9;const ch=s*1.55;
+ const w=cw*Cn,h=ch*R,x=cx-w/2,y=cy-h/2;
+ (o.hl||[]).forEach(q=>{g.fillStyle=q[2]||'rgba(242,183,5,0.55)';rr(g,x+q[1]*cw+2,y+q[0]*ch+2,cw-4,ch-4,s*0.3);g.fill();});
+ M.forEach((r,i)=>r.forEach((c,j)=>txt(g,String(c),x+j*cw+cw/2,y+i*ch+ch/2,{s:s,c:(o.cc&&o.cc(i,j))||C.navy})));
+ g.strokeStyle=o.bc||C.navy;g.lineWidth=Math.max(2.5,s*0.12);const t=s*0.45;
+ if(o.det){seg(g,x-s*0.2,y,x-s*0.2,y+h,{c:o.bc||C.navy,w:g.lineWidth});seg(g,x+w+s*0.2,y,x+w+s*0.2,y+h,{c:o.bc||C.navy,w:g.lineWidth});}
+ else{g.beginPath();g.moveTo(x-s*0.2+t,y);g.lineTo(x-s*0.2,y);g.lineTo(x-s*0.2,y+h);g.lineTo(x-s*0.2+t,y+h);g.stroke();
+  g.beginPath();g.moveTo(x+w+s*0.2-t,y);g.lineTo(x+w+s*0.2,y);g.lineTo(x+w+s*0.2,y+h);g.lineTo(x+w+s*0.2-t,y+h);g.stroke();}
+ if(o.name)txt(g,o.name+' =',x-s*0.6,cy,{s:s*1.05,al:'right',c:C.navy});
+ if(o.lab)txt(g,o.lab,cx,y-s*0.9,{s:s*0.85,ar:1,c:o.lc||'#33597d'});
+ g.restore();return {x,y,w,h,cw,ch};}
+/* a labelled data table on canvas (RTL headers) */
+function dtable(g,x,y,w,head,rows,o){o=o||{};const n=head.length,cw=w/n,s=o.s||FS*0.78,rh=s*1.7;g.save();
+ head.forEach((hd,j)=>{const xx=x+w-(j+1)*cw;g.fillStyle=o.hc||'#fbbf7d';g.fillRect(xx,y,cw,rh);g.strokeStyle='#e7a26a';g.strokeRect(xx,y,cw,rh);txt(g,hd,xx+cw/2,y+rh/2,{s:s,ar:1,c:'#b23a2a'});});
+ rows.forEach((r,i)=>r.forEach((c,j)=>{const xx=x+w-(j+1)*cw,yy=y+rh*(i+1);const hl=o.hl&&o.hl(i,j);g.fillStyle=hl||'#fde6d6';g.fillRect(xx,yy,cw,rh);g.strokeStyle='#e7a26a';g.strokeRect(xx,yy,cw,rh);
+  txt(g,String(c),xx+cw/2,yy+rh/2,{s:s,ar:typeof c==='string'&&/[\u0600-\u06FF]/.test(c),c:C.navy});}));
+ g.restore();return rh*(rows.length+1);}
 
 /* ===== chapter 1: extra life problems ===== */
 P.push({tab:'سباق البريد',page:9,sq:'14',
@@ -671,10 +699,10 @@ P.push({tab:'منحدر الدراجات',page:44,sq:'6',
   g.beginPath();g.moveTo(-FS*0.9,-FS*0.75);g.lineTo(0,-FS*1.9);g.lineTo(FS*0.9,-FS*0.75);g.stroke();person(g,0,-FS*1.7,FS*1.1,C.navy,0);g.restore();
  }});
 P.push({tab:'شراع القارب',page:48,sq:'7',
- q:'قارب فيه شراع على شكل مثلث قائم الزاوية وإحدى زواياه الحادة $θ$ ، حيث $sin θ = {1|2}$ وارتفاع الشراع فيه $8m$ ، جد قيم الزوايا والأضلاع المجهولة فيه.',
+ q:'قارب فيه شراع على شكل مثلث قائم الزاوية وإحدى زواياه الحادة $Q$ ، حيث $sin Q = {1|2}$ وارتفاع الشراع فيه $8m$ ، جد قيم الزوايا والأضلاع المجهولة فيه.',
  steps:[
-  {t:'نسمّي أضلاع الشراع',p:'ارتفاع الشراع $8$ م هو الضلع المقابل للزاوية $θ$ ، والوتر هو الضلع المائل.',e:['sin θ = {المقابل|الوتر} = {8|الوتر}']},
-  {t:'نجد الزاوية θ والزاوية الثانية',e:['sin θ = {1|2}   ⇒   θ = 30°','الزاوية الثانية = 90° − 30° = 60°']},
+  {t:'نسمّي أضلاع الشراع',p:'ارتفاع الشراع $8$ م هو الضلع المقابل للزاوية $Q$ ، والوتر هو الضلع المائل.',e:['sin Q = {المقابل|الوتر} = {8|الوتر}']},
+  {t:'نجد الزاوية Q والزاوية الثانية',e:['sin Q = {1|2}   ⇒   Q = 30°','الزاوية الثانية = 90° − 30° = 60°']},
   {t:'نجد الوتر',e:['{8|الوتر} = {1|2}   ⇒   الوتر = 16 m']},
   {t:'نجد القاعدة بفيثاغورس',e:['القاعدة² = 16² − 8² = 256 − 64 = 192','القاعدة = √192 = 8√3 ≈ 13.86 m'],
    res:'الزوايا: 30° و 60° و 90° ، الأضلاع: 8 م و 16 م و 8√3 م'}],
@@ -685,19 +713,19 @@ P.push({tab:'شراع القارب',page:48,sq:'7',
   poly(g,[[mx-wpx*0.25,base],[mx+wpx*1.05,base],[mx+wpx*0.95,base+FS*1.6],[mx-wpx*0.15,base+FS*1.6]],'#8a5a2b',C.navy);
   const A=[mx,base-hpx],R=[mx,base],B=[mx+wpx,base];poly(g,[A,R,B],'#fffbe9',C.navy);
   rightMark(g,R[0],R[1],1,-1,FS*0.7);seg(g,mx,base-hpx-FS,mx,base,{c:C.navy,w:FS*0.2});
-  arcA(g,B[0],B[1],FS*2.2,Math.PI,Math.PI+Math.atan2(hpx,wpx),C.gold);txt(g,s>=1?'θ = 30°':'θ',B[0]-FS*3.6,B[1]-FS*0.8,{s:FS*0.95,c:C.goldd,halo:1});
+  arcA(g,B[0],B[1],FS*2.2,Math.PI,Math.PI+Math.atan2(hpx,wpx),C.gold);txt(g,s>=1?'Q = 30°':'Q',B[0]-FS*3.6,B[1]-FS*0.8,{s:FS*0.95,c:C.goldd,halo:1});
   if(s>=1){arcA(g,A[0],A[1],FS*2,Math.PI/2,Math.PI/2-Math.PI/3,C.sky);txt(g,'60°',A[0]+FS*1.4,A[1]+FS*2.6,{s:FS*0.95,c:C.sky,halo:1});}
   txt(g,'8 m',mx-FS*0.6,base-hpx/2,{s:FS,c:C.navy,halo:1,al:'right'});
   txt(g,s>=2?'16 m':'?',(A[0]+B[0])/2+FS*1.2,(A[1]+B[1])/2-FS*0.5,{s:FS,c:C.red,halo:1});
   txt(g,s>=3?'8√3 ≈ 13.86 m':'?',(R[0]+B[0])/2,base+FS*0.9-FS*2.2,{s:FS*0.95,c:C.green,halo:1});
  }});
 P.push({tab:'رف مازن',page:48,sq:'8',
- q:'صنع مازن رفّاً على شكل مثلث قائم الزاوية، فإذا كانت إحدى زوايا المثلث الحادة $θ$ حيث $cos θ = {5|√50}$ ، جد طول الأضلاع والزوايا المجهولة فيه.',
+ q:'صنع مازن رفّاً على شكل مثلث قائم الزاوية، فإذا كانت إحدى زوايا المثلث الحادة $Q$ حيث $cos Q = {5|√50}$ ، جد طول الأضلاع والزوايا المجهولة فيه.',
  steps:[
-  {t:'نقرأ النسبة',p:'جيب التمام = المجاور ÷ الوتر، فالمجاور $5$ والوتر $√50$ .',e:['cos θ = {المجاور|الوتر} = {5|√50}']},
+  {t:'نقرأ النسبة',p:'جيب التمام = المجاور ÷ الوتر، فالمجاور $5$ والوتر $√50$ .',e:['cos Q = {المجاور|الوتر} = {5|√50}']},
   {t:'نجد الضلع المقابل بفيثاغورس',e:['المقابل² = (√50)² − 5² = 50 − 25 = 25','المقابل = 5']},
   {t:'نبسّط الوتر',e:['√50 = √(25 × 2) = 5√2']},
-  {t:'نجد الزوايا',p:'المقابل يساوي المجاور، فالمثلث متساوي الساقين.',e:['tan θ = {5|5} = 1   ⇒   θ = 45°','الزاوية الثانية = 90° − 45° = 45°'],
+  {t:'نجد الزوايا',p:'المقابل يساوي المجاور، فالمثلث متساوي الساقين.',e:['tan Q = {5|5} = 1   ⇒   Q = 45°','الزاوية الثانية = 90° − 45° = 45°'],
    res:'الأضلاع: 5 و 5 و 5√2 ، الزوايا: 45° و 45° و 90°'}],
  draw(g,W,H,s,p,T){
   const L=Math.min(W*0.45,H*0.62),x0=W*0.5-L/2,y0=H*0.88;
@@ -706,7 +734,7 @@ P.push({tab:'رف مازن',page:48,sq:'8',
   for(let k=1;k<4;k++){const yy=y0-L*k/4;seg(g,x0,yy,x0+L*(1-k/4),yy,{c:'#b99a6b',w:3});}
   [['#e2483d',0.2],['#1e90d6',0.45],['#f2b705',0.7]].forEach((b,k)=>{const yy=y0-L*k/4;g.fillStyle=b[0];g.fillRect(x0+FS*0.6,yy-FS*1.6,FS*0.5,FS*1.5);g.fillRect(x0+FS*1.2,yy-FS*1.3,FS*0.5,FS*1.2);});
   rightMark(g,A[0],A[1],1,-1,FS*0.7);
-  arcA(g,B[0],B[1],FS*2.2,Math.PI,Math.PI*1.25,C.gold);txt(g,s>=3?'θ = 45°':'θ',B[0]-FS*3.4,B[1]-FS*0.8,{s:FS*0.95,c:C.goldd,halo:1});
+  arcA(g,B[0],B[1],FS*2.2,Math.PI,Math.PI*1.25,C.gold);txt(g,s>=3?'Q = 45°':'Q',B[0]-FS*3.4,B[1]-FS*0.8,{s:FS*0.95,c:C.goldd,halo:1});
   if(s>=3){arcA(g,Cc[0],Cc[1],FS*2,Math.PI/2,Math.PI/4,C.sky);txt(g,'45°',Cc[0]+FS*1.2,Cc[1]+FS*2.6,{s:FS*0.95,c:C.sky,halo:1});}
   txt(g,'5',(A[0]+B[0])/2,y0+FS*0.9,{s:FS*1.05,c:C.navy,halo:1});
   txt(g,s>=1?'5':'?',x0-FS*1.6,y0-L/2,{s:FS*1.05,c:s>=1?C.green:C.red,halo:1});
@@ -749,12 +777,12 @@ P.push({tab:'ملعب رمي الثقل',page:54,sq:'11',
   const k=(T*0.3)%1;const ba=a0+Q*0.5,bx=cx+Math.cos(ba)*r*(0.15+0.8*k),by=cy+Math.sin(ba)*r*(0.15+0.8*k)-Math.sin(k*Math.PI)*FS*3;dot(g,bx,by,{c:C.navy,sc:C.navy,r:FS*0.35});
  }});
 P.push({tab:'زاوية الانزلاق',page:58,sq:'8',
- q:'انزلاق متوازي مستطيلات على سطح مائل، زاوية الانزلاق يمكن إيجادها من العلاقة $sin θ = μs cos θ$ . i) احسب زاوية الانزلاق في كل حال: ii) انزلاق المطاط على الإسمنت $μs = √3$ . iii) انزلاق الزجاج على معدن مزيت $μs = {1|√3}$ . حيث $μs$ معامل الاحتكاك الثابت.',
- slider:{l:'حرّك زاوية السطح θ',min:0,max:80,step:1,def:20,f:v=>'θ = '+v+'°'},
+ q:'انزلاق متوازي مستطيلات على سطح مائل، زاوية الانزلاق يمكن إيجادها من العلاقة $sin Q = μs cos Q$ . i) احسب زاوية الانزلاق في كل حال: ii) انزلاق المطاط على الإسمنت $μs = √3$ . iii) انزلاق الزجاج على معدن مزيت $μs = {1|√3}$ . حيث $μs$ معامل الاحتكاك الثابت.',
+ slider:{l:'حرّك زاوية السطح Q',min:0,max:80,step:1,def:20,f:v=>'Q = '+v+'°'},
  steps:[
-  {t:'نرتّب العلاقة',p:'نقسم الطرفين على $cos θ$ :',e:['sin θ = μs cos θ','{sin θ|cos θ} = μs   ⇒   tan θ = μs']},
-  {t:'المطاط على الإسمنت',e:['tan θ = √3   ⇒   θ = 60° = {π|3}'],res:'ii) زاوية الانزلاق 60°'},
-  {t:'الزجاج على معدن مزيت',e:['tan θ = {1|√3}   ⇒   θ = 30° = {π|6}'],res:'iii) زاوية الانزلاق 30°'}],
+  {t:'نرتّب العلاقة',p:'نقسم الطرفين على $cos Q$ :',e:['sin Q = μs cos Q','{sin Q|cos Q} = μs   ⇒   tan Q = μs']},
+  {t:'المطاط على الإسمنت',e:['tan Q = √3   ⇒   Q = 60° = {π|3}'],res:'ii) زاوية الانزلاق 60°'},
+  {t:'الزجاج على معدن مزيت',e:['tan Q = {1|√3}   ⇒   Q = 30° = {π|6}'],res:'iii) زاوية الانزلاق 30°'}],
  draw(g,W,H,s,p,T,v){
   const th=v*Math.PI/180,mu=s===1?Math.sqrt(3):s===2?1/Math.sqrt(3):null,crit=s===1?60:s===2?30:null;
   const ox=W*0.12,oy=H*0.85,L=W*0.76;const ex=ox+L*Math.cos(th),ey=oy-L*Math.sin(th);
@@ -766,7 +794,7 @@ P.push({tab:'زاوية الانزلاق',page:58,sq:'8',
   const nm=s===1?'مطاط على إسمنت':s===2?'زجاج على معدن مزيت':'';if(nm)txt(g,nm,W*0.5,H*0.1,{ar:1,s:FS*1.1,c:C.navy});
   if(crit!==null){txt(g,'زاوية الانزلاق = '+crit+'°',W*0.5,H*0.1+FS*1.6,{ar:1,s:FS*0.95,c:C.red});
    txt(g,slide?'ينزلق':'ثابت',W*0.82,H*0.25,{ar:1,s:FS*1.2,c:slide?C.red:C.green});}
-  else txt(g,'tan θ = μs',W*0.5,H*0.12,{s:FS*1.2,c:C.navy});
+  else txt(g,'tan Q = μs',W*0.5,H*0.12,{s:FS*1.2,c:C.navy});
  }});
 
 /* ===== chapters order ===== */
@@ -794,7 +822,7 @@ function stepHTML(st,k,isCur){let h='<div class="st'+(isCur?' cur':'')+'"><h3><s
  if(st.p)h+='<p>'+AR(st.p)+'</p>';
  if(st.e)st.e.forEach(l=>h+='<div class="eq"><span dir="ltr" style="unicode-bidi:isolate">'+HT(l)+'</span></div>');
  if(st.rows){h+='<div class="rows">';st.rows.forEach(r=>h+='<div class="a">'+r[0]+'</div><div class="eq"><span dir="ltr" style="unicode-bidi:isolate">'+HT(r[1])+'</span></div>');h+='</div>';}
- if(st.tb){h+='<table class="tv"><tr>'+st.tb.h.map(c=>'<th>'+c+'</th>').join('')+'</tr><tr>'+st.tb.r.map((c,i)=>i?'<td>'+c+'</td>':'<th>'+c+'</th>').join('')+'</tr></table>';}
+ if(st.mx)st.mx.forEach(m=>h+=MX(m));if(st.tb){h+='<table class="tv"><tr>'+st.tb.h.map(c=>'<th>'+c+'</th>').join('')+'</tr><tr>'+st.tb.r.map((c,i)=>i?'<td>'+c+'</td>':'<th>'+c+'</th>').join('')+'</tr></table>';}
  if(st.res)h+='<div class="res">'+AR(st.res)+'</div>';
  return h+'</div>';}
 function renderSteps(){const pr=P[cur],el=document.getElementById('steps');let h='';for(let k=0;k<=step;k++)h+=stepHTML(pr.steps[k],k,k===step);el.innerHTML=h;
