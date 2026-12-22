@@ -704,7 +704,7 @@ P.push({tab:'منحدر الدراجات',page:44,sq:'6',
   arcA(g,endx,by,FS*2.4,Math.PI,Math.PI+Math.PI/4,C.gold);txt(g,'45°',endx-FS*3.3,by-FS*0.9,{s:FS,c:C.goldd,halo:1});
   txt(g,'90 m',(topx+endx)/2+FS*1.2,(topy+by)/2-FS*0.6,{s:FS,c:C.navy,halo:1});
   txt(g,s>=2?'h ≈ 63.64 m':'h',bx-FS*0.4,(topy+by)/2,{s:FS*1.05,c:C.goldd,halo:1,al:'right'});
-  const k=(T*0.25)%1,cx=topx+(endx-topx)*k,cy=topy+(by-topy)*k;g.save();g.translate(cx,cy);g.rotate(Math.PI/4);
+  const k=0.14+0.8*((T*0.25)%1),cx=topx+(endx-topx)*k,cy=topy+(by-topy)*k;g.save();g.translate(cx,cy);g.rotate(Math.PI/4);
   cyclist(g,FS*3.2,T,'#c0392b');g.restore();
  }});
 P.push({tab:'شراع القارب',page:48,sq:'7',
@@ -1459,7 +1459,7 @@ function building(g,x,y,w,h,T){g.save();
 function billboardArt(g,x,y,w,h,T){g.save();g.strokeStyle='#59636c';g.lineWidth=3;g.beginPath();g.moveTo(x+w*0.3,y+h);g.lineTo(x+w*0.3,y+h+FS*1.2);g.moveTo(x+w*0.7,y+h);g.lineTo(x+w*0.7,y+h+FS*1.2);g.stroke();
  shd(g,FS*0.6,FS*0.2);g.fillStyle='#2c3e50';rr(g,x-3,y-3,w+6,h+6,4);g.fill();noShd(g);
  g.fillStyle=lg(g,x,y,x+w,y+h,[[0,'#f2b705'],[1,'#e2483d']]);g.fillRect(x,y,w,h);g.fillStyle='rgba(255,255,255,0.18)';g.beginPath();g.moveTo(x,y);g.lineTo(x+w*0.45,y);g.lineTo(x+w*0.25,y+h);g.lineTo(x,y+h);g.fill();
- txt(g,'مختبر الأستاذ زيد الهاجري',x+w*0.5,y+h*0.38,{ar:1,s:Math.min(h*0.34,w*0.08),c:'#fff'});{const fs=Math.min(h*0.22,w*0.055),cy=y+h*0.75;g.save();g.font='600 '+Math.round(fs)+'px sans-serif';const tw=g.measureText?((g.measureText('almathmatic')||{}).width||fs*5.5):fs*5.5;g.restore();const ix=x+w*0.5-(tw+fs*1.4)/2;g.save();g.strokeStyle='#fff';g.lineWidth=Math.max(1.5,fs*0.12);rr(g,ix,cy-fs*0.5,fs,fs,fs*0.28);g.stroke();g.beginPath();g.arc(ix+fs*0.5,cy,fs*0.24,0,7);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(ix+fs*0.78,cy-fs*0.28,fs*0.07,0,7);g.fill();g.restore();txt(g,'almathmatic',ix+fs*1.4+tw/2,cy,{s:fs,c:'#fff'});}
+ txt(g,'مختبر الأستاذ زيد الهاجري',x+w*0.5,y+h*0.38,{ar:1,s:Math.min(h*0.34,w*0.08),c:'#fff'});{const fs=Math.min(h*0.27,w*0.068),cy=y+h*0.76;g.save();g.font='600 '+Math.round(fs)+'px sans-serif';const tw=g.measureText?((g.measureText('almathmatic')||{}).width||fs*5.5):fs*5.5;g.restore();const ix=x+w*0.5-(tw+fs*1.4)/2;g.save();g.strokeStyle='#fff';g.lineWidth=Math.max(1.5,fs*0.12);rr(g,ix,cy-fs*0.5,fs,fs,fs*0.28);g.stroke();g.beginPath();g.arc(ix+fs*0.5,cy,fs*0.24,0,7);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(ix+fs*0.78,cy-fs*0.28,fs*0.07,0,7);g.fill();g.restore();txt(g,'almathmatic',ix+fs*1.4+tw/2,cy,{s:fs,c:'#fff'});}
  for(let k=0;k<3;k++){g.fillStyle='#ffeb99';g.beginPath();g.arc(x+w*(0.25+k*0.25),y-FS*0.4,FS*0.18,0,7);g.fill();}g.restore();}
 function cyclist(g,s,T,col){g.save();const wr=s*0.42;const sp=T*6;[-s*0.55,s*0.55].forEach(cx=>{g.strokeStyle='#1c1c1c';g.lineWidth=wr*0.22;g.beginPath();g.arc(cx,-wr,wr,0,7);g.stroke();g.strokeStyle='#bbb';g.lineWidth=1;for(let k=0;k<8;k++){const a=sp+k*Math.PI/4;g.beginPath();g.moveTo(cx,-wr);g.lineTo(cx+Math.cos(a)*wr,-wr+Math.sin(a)*wr);g.stroke();}});
  g.strokeStyle=col||'#c0392b';g.lineWidth=s*0.08;g.lineJoin='round';g.beginPath();g.moveTo(-s*0.55,-wr);g.lineTo(-s*0.05,-wr);g.lineTo(s*0.35,-wr*2.1);g.lineTo(-s*0.2,-wr*2.1);g.closePath();g.moveTo(s*0.55,-wr);g.lineTo(s*0.38,-wr*2.4);g.moveTo(-s*0.2,-wr*2.1);g.lineTo(-s*0.25,-wr*2.4);g.stroke();
