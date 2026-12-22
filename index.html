@@ -118,9 +118,16 @@ table.tv th{background:var(--sky);color:#fff}
 /* web app: no pen / clear tools */
 #pen,#clr{display:none!important}
 /* steps one at a time in the same spot, each fading in as the last goes */
-#steps .st:not(.cur){display:none}
-#steps .st.cur{animation:wheel .5s ease-out}
-@keyframes wheel{from{opacity:0}to{opacity:1}}
+#steps{position:relative;perspective:900px;overflow:hidden!important}
+#steps .st:not(.cur):not(.gone){display:none}
+#steps .st.cur{animation:wIn .55s cubic-bezier(.2,.7,.3,1) both;transform-origin:50% 0}
+#steps .st.cur.back{animation-name:wInB}
+#steps .st.gone{position:absolute;left:0;right:0;top:0;margin:0;pointer-events:none;animation:wOut .45s ease-in both;transform-origin:50% 100%;opacity:1!important}
+#steps .st.gone.back{animation-name:wOutB}
+@keyframes wIn{from{opacity:0;transform:translateY(70%) rotateX(-70deg)}to{opacity:1;transform:none}}
+@keyframes wOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-70%) rotateX(70deg)}}
+@keyframes wInB{from{opacity:0;transform:translateY(-70%) rotateX(70deg)}to{opacity:1;transform:none}}
+@keyframes wOutB{from{opacity:1;transform:none}to{opacity:0;transform:translateY(70%) rotateX(-70deg)}}
 /* phone portrait: normal scrolling page; drawing, slider, then steps; buttons stay at the bottom */
 @media (orientation:portrait) and (max-width:820px){
  html,body{height:auto;overflow-x:hidden;overflow-y:auto}
@@ -535,6 +542,10 @@ function person(g,x,y,s,col,phase){g.save();g.translate(x,y);g.strokeStyle=col||
  g.beginPath();g.moveTo(0,-s*1.15);g.lineTo(s*0.45*Math.cos(1+sw),-s*1.15+s*0.45*Math.sin(1+sw));g.moveTo(0,-s*1.15);g.lineTo(-s*0.45*Math.cos(1-sw),-s*1.15+s*0.45*Math.sin(1-sw));g.stroke();
  g.beginPath();g.moveTo(0,-s*0.65);g.lineTo(s*0.4*Math.sin(sw),0);g.moveTo(0,-s*0.65);g.lineTo(-s*0.4*Math.sin(sw),0);g.stroke();g.restore();}
 function card(g,x,y,w,h,col){g.save();g.fillStyle=col||'#f4f9fd';rr(g,x,y,w,h,FS*0.4);g.fill();g.strokeStyle=C.sky2;g.lineWidth=2;g.stroke();g.restore();}
+function arcA(g,x,y,r,a0,a1,col,w){g.save();g.strokeStyle=col||C.gold;g.lineWidth=w||Math.max(2.5,FS*0.14);g.beginPath();g.arc(x,y,r,a0,a1,a1<a0);g.stroke();g.restore();}
+function rightMark(g,x,y,dx,dy,s){g.save();g.strokeStyle=C.navy;g.lineWidth=2;g.beginPath();g.moveTo(x+dx*s,y);g.lineTo(x+dx*s,y+dy*s);g.lineTo(x,y+dy*s);g.stroke();g.restore();}
+function poly(g,pts,fill,stroke,w){g.save();g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=w||Math.max(2.5,FS*0.13);g.lineJoin='round';g.stroke();}g.restore();}
+function sky(g,W,H,h){const gr=g.createLinearGradient(0,0,0,H*h);if(!gr||!gr.addColorStop)return;gr.addColorStop(0,'#d8eefb');gr.addColorStop(1,'#f5fbff');g.fillStyle=gr;g.fillRect(0,0,W,H*h);}
 
 /* ===== chapter 1: extra life problems ===== */
 P.push({tab:'سباق البريد',page:9,sq:'14',
@@ -620,6 +631,144 @@ P.push({tab:'علب عسل التمر',page:14,sq:'21',
   dot(g,X(v),y,{c:bad?C.red:C.green,r:FS*0.36});
  }});
 
+/* ===== chapter 2: extra life problems ===== */
+P.push({tab:'لوحة الإعلانات',page:44,sq:'5',
+ q:'يقف عمار أمام لوحة إعلانات موضوعة على بناية وينظر لها، فإذا كانت المسافة بين اللوحة ونقطة وقوف عمار هي $20$ متراً وتصنع زاوية $60°$ ، جد ارتفاع اللوحة.',
+ steps:[
+  {t:'نرسم المثلث القائم',p:'الارتفاع $h$ مقابل الزاوية $60°$ ، والمسافة $20$ م مجاورة لها. النسبة اللي تربط المقابل بالمجاور هي الظل.',e:['tan 60° = {h|20}']},
+  {t:'نعوّض قيمة tan 60°',e:['tan 60° = √3','√3 = {h|20}']},
+  {t:'نجد الارتفاع',e:['h = 20√3','h ≈ 20 × 1.732 ≈ 34.64 m'],res:'ارتفاع اللوحة $h = 20√3 ≈ 34.64$ م'}],
+ draw(g,W,H,s,p,T){
+  sky(g,W,H,0.85);const gy=H*0.85;g.fillStyle='#e8efe0';g.fillRect(0,gy,W,H-gy);seg(g,0,gy,W,gy,{c:C.navy,w:3});
+  const Ax=W*0.16,Bx=W*0.78,scale=(Bx-Ax)/20,Ty=gy-20*Math.sqrt(3)*scale*0.62;const top=Math.max(H*0.08,Ty);
+  g.fillStyle='#c9d6e3';g.fillRect(Bx-W*0.02,top+FS*1.5,W*0.16,gy-top-FS*1.5);g.strokeStyle=C.navy;g.lineWidth=2;g.strokeRect(Bx-W*0.02,top+FS*1.5,W*0.16,gy-top-FS*1.5);
+  for(let k=0;k<4;k++)for(let j=0;j<3;j++){g.fillStyle='#8fb8da';g.fillRect(Bx+W*0.005+j*W*0.05,top+FS*2.5+k*(gy-top)*0.2,W*0.03,(gy-top)*0.1);}
+  card(g,Bx-W*0.06,top,W*0.24,FS*1.6,'#fff');txt(g,'إعلان',Bx+W*0.06,top+FS*0.8,{ar:1,s:FS*0.85,c:C.red});
+  person(g,Ax,gy,FS*1.6,C.navy,0);txt(g,'عمار',Ax,gy+FS*0.9,{ar:1,s:FS*0.85});
+  const ex=Ax,ey=gy,tx=Bx,ty=top+FS*0.8;
+  seg(g,ex,ey,tx,ey,{c:C.sky,w:FS*0.18});seg(g,tx,ey,tx,ty,{c:C.goldd,w:FS*0.18});
+  const pr=s===0?ease(p):1;seg(g,ex,ey,ex+(tx-ex)*pr,ey+(ty-ey)*pr,{c:C.red,w:FS*0.14,dash:[8,6]});
+  const a=Math.atan2(ty-ey,tx-ex);arcA(g,ex,ey,FS*2.4,0,a,C.gold);txt(g,'60°',ex+FS*3.3,ey-FS*1.1,{s:FS,c:C.goldd,halo:1});
+  rightMark(g,tx,ey,-1,-1,FS*0.7);
+  txt(g,'20 m',(ex+tx)/2,ey+FS*1.0,{s:FS,c:C.sky,halo:1});
+  txt(g,s>=2?'h ≈ 34.64 m':'h',tx-FS*0.5,(ey+ty)/2,{s:FS*1.05,c:C.goldd,halo:1,al:'right'});
+ }});
+P.push({tab:'منحدر الدراجات',page:44,sq:'6',
+ q:'ينحدر متسابق دراجات على منحدر طوله $90m$ بزاوية انحدار $45°$ ، فما هو ارتفاع المنحدر؟',
+ steps:[
+  {t:'نرسم المثلث القائم',p:'طول المنحدر $90$ م هو الوتر، والارتفاع $h$ مقابل زاوية الانحدار. النسبة اللي تربط المقابل بالوتر هي الجيب.',e:['sin 45° = {h|90}']},
+  {t:'نعوّض قيمة sin 45°',e:['sin 45° = {1|√2} = {√2|2}','{√2|2} = {h|90}']},
+  {t:'نجد الارتفاع',e:['h = 90 × {√2|2} = 45√2','h ≈ 45 × 1.414 ≈ 63.64 m'],res:'ارتفاع المنحدر $h = 45√2 ≈ 63.64$ م'}],
+ draw(g,W,H,s,p,T){
+  sky(g,W,H,1);const L=Math.min(W*0.62,H*0.95),bx=W*0.18,by=H*0.86,tx=bx+L*0.7071*0.0,topx=bx,topy=by-L*0.7071,endx=bx+L*0.7071;
+  poly(g,[[topx,topy],[endx,by],[bx,by]],'#e3efd8',C.navy);
+  seg(g,bx,by,bx,topy,{c:C.goldd,w:FS*0.18});rightMark(g,bx,by,1,-1,FS*0.7);
+  arcA(g,endx,by,FS*2.4,Math.PI,Math.PI+Math.PI/4,C.gold);txt(g,'45°',endx-FS*3.3,by-FS*0.9,{s:FS,c:C.goldd,halo:1});
+  txt(g,'90 m',(topx+endx)/2+FS*1.2,(topy+by)/2-FS*0.6,{s:FS,c:C.navy,halo:1});
+  txt(g,s>=2?'h ≈ 63.64 m':'h',bx-FS*0.4,(topy+by)/2,{s:FS*1.05,c:C.goldd,halo:1,al:'right'});
+  const k=(T*0.25)%1,cx=topx+(endx-topx)*k,cy=topy+(by-topy)*k;g.save();g.translate(cx,cy);g.rotate(Math.PI/4);
+  g.strokeStyle=C.red;g.lineWidth=3;[-FS*0.9,FS*0.9].forEach(x=>{g.beginPath();g.arc(x,-FS*0.75,FS*0.7,0,7);g.stroke();});
+  g.beginPath();g.moveTo(-FS*0.9,-FS*0.75);g.lineTo(0,-FS*1.9);g.lineTo(FS*0.9,-FS*0.75);g.stroke();person(g,0,-FS*1.7,FS*1.1,C.navy,0);g.restore();
+ }});
+P.push({tab:'شراع القارب',page:48,sq:'7',
+ q:'قارب فيه شراع على شكل مثلث قائم الزاوية وإحدى زواياه الحادة $θ$ ، حيث $sin θ = {1|2}$ وارتفاع الشراع فيه $8m$ ، جد قيم الزوايا والأضلاع المجهولة فيه.',
+ steps:[
+  {t:'نسمّي أضلاع الشراع',p:'ارتفاع الشراع $8$ م هو الضلع المقابل للزاوية $θ$ ، والوتر هو الضلع المائل.',e:['sin θ = {المقابل|الوتر} = {8|الوتر}']},
+  {t:'نجد الزاوية θ والزاوية الثانية',e:['sin θ = {1|2}   ⇒   θ = 30°','الزاوية الثانية = 90° − 30° = 60°']},
+  {t:'نجد الوتر',e:['{8|الوتر} = {1|2}   ⇒   الوتر = 16 m']},
+  {t:'نجد القاعدة بفيثاغورس',e:['القاعدة² = 16² − 8² = 256 − 64 = 192','القاعدة = √192 = 8√3 ≈ 13.86 m'],
+   res:'الزوايا: 30° و 60° و 90° ، الأضلاع: 8 م و 16 م و 8√3 م'}],
+ draw(g,W,H,s,p,T){
+  sky(g,W,H,0.72);const wy=H*0.72;g.fillStyle='#bfe0f5';g.fillRect(0,wy,W,H-wy);
+  for(let k=0;k<6;k++){g.strokeStyle='#e9f6ff';g.lineWidth=2;g.beginPath();for(let x=0;x<W;x+=8)g.lineTo(x,wy+FS*(1+k*1.4)+Math.sin(x/30+T*2+k)*3);g.stroke();}
+  const bob=Math.sin(T*1.5)*FS*0.15;const mx=W*0.38,base=wy-FS*0.6+bob,hpx=Math.min(H*0.55,W*0.3),wpx=hpx*Math.sqrt(3);
+  poly(g,[[mx-wpx*0.25,base],[mx+wpx*1.05,base],[mx+wpx*0.95,base+FS*1.6],[mx-wpx*0.15,base+FS*1.6]],'#8a5a2b',C.navy);
+  const A=[mx,base-hpx],R=[mx,base],B=[mx+wpx,base];poly(g,[A,R,B],'#fffbe9',C.navy);
+  rightMark(g,R[0],R[1],1,-1,FS*0.7);seg(g,mx,base-hpx-FS,mx,base,{c:C.navy,w:FS*0.2});
+  arcA(g,B[0],B[1],FS*2.2,Math.PI,Math.PI+Math.atan2(hpx,wpx),C.gold);txt(g,s>=1?'θ = 30°':'θ',B[0]-FS*3.6,B[1]-FS*0.8,{s:FS*0.95,c:C.goldd,halo:1});
+  if(s>=1){arcA(g,A[0],A[1],FS*2,Math.PI/2,Math.PI/2-Math.PI/3,C.sky);txt(g,'60°',A[0]+FS*1.4,A[1]+FS*2.6,{s:FS*0.95,c:C.sky,halo:1});}
+  txt(g,'8 m',mx-FS*0.6,base-hpx/2,{s:FS,c:C.navy,halo:1,al:'right'});
+  txt(g,s>=2?'16 m':'?',(A[0]+B[0])/2+FS*1.2,(A[1]+B[1])/2-FS*0.5,{s:FS,c:C.red,halo:1});
+  txt(g,s>=3?'8√3 ≈ 13.86 m':'?',(R[0]+B[0])/2,base+FS*0.9-FS*2.2,{s:FS*0.95,c:C.green,halo:1});
+ }});
+P.push({tab:'رف مازن',page:48,sq:'8',
+ q:'صنع مازن رفّاً على شكل مثلث قائم الزاوية، فإذا كانت إحدى زوايا المثلث الحادة $θ$ حيث $cos θ = {5|√50}$ ، جد طول الأضلاع والزوايا المجهولة فيه.',
+ steps:[
+  {t:'نقرأ النسبة',p:'جيب التمام = المجاور ÷ الوتر، فالمجاور $5$ والوتر $√50$ .',e:['cos θ = {المجاور|الوتر} = {5|√50}']},
+  {t:'نجد الضلع المقابل بفيثاغورس',e:['المقابل² = (√50)² − 5² = 50 − 25 = 25','المقابل = 5']},
+  {t:'نبسّط الوتر',e:['√50 = √(25 × 2) = 5√2']},
+  {t:'نجد الزوايا',p:'المقابل يساوي المجاور، فالمثلث متساوي الساقين.',e:['tan θ = {5|5} = 1   ⇒   θ = 45°','الزاوية الثانية = 90° − 45° = 45°'],
+   res:'الأضلاع: 5 و 5 و 5√2 ، الزوايا: 45° و 45° و 90°'}],
+ draw(g,W,H,s,p,T){
+  const L=Math.min(W*0.45,H*0.62),x0=W*0.5-L/2,y0=H*0.88;
+  g.fillStyle='#f3ecdf';g.fillRect(x0-FS,y0-L-FS,L+FS*2,L+FS*2);g.strokeStyle='#b99a6b';g.lineWidth=4;g.strokeRect(x0-FS,y0-L-FS,L+FS*2,L+FS*2);
+  const A=[x0,y0],B=[x0+L,y0],Cc=[x0,y0-L];poly(g,[A,B,Cc],'#fffdf6',C.navy);
+  for(let k=1;k<4;k++){const yy=y0-L*k/4;seg(g,x0,yy,x0+L*(1-k/4),yy,{c:'#b99a6b',w:3});}
+  [['#e2483d',0.2],['#1e90d6',0.45],['#f2b705',0.7]].forEach((b,k)=>{const yy=y0-L*k/4;g.fillStyle=b[0];g.fillRect(x0+FS*0.6,yy-FS*1.6,FS*0.5,FS*1.5);g.fillRect(x0+FS*1.2,yy-FS*1.3,FS*0.5,FS*1.2);});
+  rightMark(g,A[0],A[1],1,-1,FS*0.7);
+  arcA(g,B[0],B[1],FS*2.2,Math.PI,Math.PI*1.25,C.gold);txt(g,s>=3?'θ = 45°':'θ',B[0]-FS*3.4,B[1]-FS*0.8,{s:FS*0.95,c:C.goldd,halo:1});
+  if(s>=3){arcA(g,Cc[0],Cc[1],FS*2,Math.PI/2,Math.PI/4,C.sky);txt(g,'45°',Cc[0]+FS*1.2,Cc[1]+FS*2.6,{s:FS*0.95,c:C.sky,halo:1});}
+  txt(g,'5',(A[0]+B[0])/2,y0+FS*0.9,{s:FS*1.05,c:C.navy,halo:1});
+  txt(g,s>=1?'5':'?',x0-FS*1.6,y0-L/2,{s:FS*1.05,c:s>=1?C.green:C.red,halo:1});
+  txt(g,s>=2?'5√2':'√50',(B[0]+Cc[0])/2+FS*1.4,(B[1]+Cc[1])/2-FS*0.4,{s:FS*1.05,c:C.red,halo:1});
+ }});
+function sector(g,cx,cy,r,a0,a1,fill,stroke){g.save();g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,r,a0,a1);g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=3;g.stroke();}g.restore();}
+P.push({tab:'سياج المنتزه',page:54,sq:'10',
+ q:'منتزه على شكل دائرة، إذا كان جزء من سياجها طوله $12m$ وطول نصف قطرها $25m$ ، جد مساحة القطاع الدائري المحدد بهذا الجزء من السياج.',
+ steps:[
+  {t:'نجد قياس الزاوية المركزية Q',p:'طول القوس $L = rQ$ ، فنقسم طول السياج على نصف القطر:',e:['Q = {L|r} = {12|25} = 0.48']},
+  {t:'قانون مساحة القطاع الدائري',e:['A = {1|2} r² Q']},
+  {t:'نعوّض',e:['A = {1|2} × 25² × 0.48','A = {1|2} × 625 × 0.48 = 150 m²'],res:'مساحة القطاع $150 m²$'}],
+ draw(g,W,H,s,p,T){
+  const cx=W*0.5,cy=H*0.52,r=Math.min(W,H)*0.38;g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.fillStyle='#dff0d2';g.fill();g.strokeStyle='#7a9b5a';g.lineWidth=FS*0.25;g.setLineDash([FS*0.3,FS*0.25]);g.stroke();g.restore();
+  for(let k=0;k<14;k++){const a=k/14*Math.PI*2+0.3,rr2=r*(0.35+0.4*((k*37)%10)/10);g.fillStyle='#5f9b45';g.beginPath();g.arc(cx+Math.cos(a)*rr2,cy+Math.sin(a)*rr2,FS*0.7,0,7);g.fill();}
+  const Q=0.48,a0=-Math.PI/2-Q/2,a1=a0+Q;
+  if(s>=2)sector(g,cx,cy,r,a0,a0+Q*(s===2?ease(p):1),'rgba(242,183,5,0.45)',C.goldd);
+  arcA(g,cx,cy,r,a0,a1,C.red,FS*0.35);seg(g,cx,cy,cx+Math.cos(a0)*r,cy+Math.sin(a0)*r,{c:C.navy,w:3});seg(g,cx,cy,cx+Math.cos(a1)*r,cy+Math.sin(a1)*r,{c:C.navy,w:3});
+  dot(g,cx,cy,{c:C.navy,r:FS*0.25});txt(g,'L = 12 m',cx,cy-r-FS*1.1,{s:FS,c:C.red,halo:1});txt(g,'r = 25 m',cx+Math.cos(a1)*r*0.5+FS*2.4,cy+Math.sin(a1)*r*0.5,{s:FS*0.9,c:C.navy,halo:1});
+  if(s>=0){arcA(g,cx,cy,FS*1.8,a0,a1,C.sky);txt(g,s>=0&&s<1?'Q':'Q = 0.48',cx,cy-FS*2.8,{s:FS*0.9,c:C.sky,halo:1});}
+  if(s>=2)txt(g,'A = 150 m²',cx,cy+r*0.45,{s:FS*1.2,c:C.goldd,halo:1});
+ }});
+P.push({tab:'ملعب رمي الثقل',page:54,sq:'11',
+ q:'ملعب للركض على شكل دائرة تم تحديد جزء منه لرمي الثقل، فإذا كان قطر الملعب $76m$ وطول قوس الجزء المقتطع $25m$ ، فما مساحة الجزء المتبقي من الملعب؟',
+ steps:[
+  {t:'نصف القطر',e:['r = {76|2} = 38 m']},
+  {t:'مساحة الجزء المقتطع (قطاع دائري)',p:'نجد الزاوية المركزية من طول القوس، ثم مساحة القطاع:',e:['Q = {L|r} = {25|38}','A₁ = {1|2} r² Q = {1|2} × 38² × {25|38} = 475 m²']},
+  {t:'مساحة الملعب كاملاً',e:['A = π r² = π × 38² = 1444π','A ≈ 1444 × 3.14 = 4534.16 m²']},
+  {t:'مساحة الجزء المتبقي',e:['A₂ = 1444π − 475','A₂ ≈ 4534.16 − 475 = 4059.16 m²'],res:'مساحة الجزء المتبقي ≈ $4059.16 m²$'}],
+ draw(g,W,H,s,p,T){
+  const cx=W*0.5,cy=H*0.52,r=Math.min(W,H)*0.38,Q=25/38,a0=-Math.PI/2-Q/2,a1=a0+Q;
+  g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.fillStyle=s>=3?'rgba(58,157,74,0.35)':'#e7f3fb';g.fill();g.strokeStyle='#c0504d';g.lineWidth=FS*0.5;g.stroke();g.restore();
+  g.save();g.beginPath();g.arc(cx,cy,r-FS*0.25,0,7);g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.restore();
+  sector(g,cx,cy,r,a0,a1,s>=1?'rgba(242,183,5,0.6)':'rgba(242,183,5,0.25)',C.goldd);
+  dot(g,cx,cy,{c:C.navy,r:FS*0.25});seg(g,cx-r,cy,cx+r,cy,{c:C.navy,dash:[6,5]});txt(g,'76 m',cx-r/2,cy+FS*0.9,{s:FS*0.9,c:C.navy,halo:1});
+  txt(g,'r = 38',cx+r/2,cy+FS*0.9,{s:FS*0.9,c:C.sky,halo:1});
+  txt(g,'L = 25 m',cx,cy-r-FS*1.2,{s:FS,c:C.goldd,halo:1});
+  if(s>=1)txt(g,'475 m²',cx,cy-r*0.62,{s:FS*0.95,c:C.navy,halo:1});
+  if(s>=3)txt(g,'≈ 4059.16 m²',cx,cy+r*0.45,{s:FS*1.2,c:C.green,halo:1});
+  const k=(T*0.3)%1;const ba=a0+Q*0.5,bx=cx+Math.cos(ba)*r*(0.15+0.8*k),by=cy+Math.sin(ba)*r*(0.15+0.8*k)-Math.sin(k*Math.PI)*FS*3;dot(g,bx,by,{c:C.navy,sc:C.navy,r:FS*0.35});
+ }});
+P.push({tab:'زاوية الانزلاق',page:58,sq:'8',
+ q:'انزلاق متوازي مستطيلات على سطح مائل، زاوية الانزلاق يمكن إيجادها من العلاقة $sin θ = μs cos θ$ . i) احسب زاوية الانزلاق في كل حال: ii) انزلاق المطاط على الإسمنت $μs = √3$ . iii) انزلاق الزجاج على معدن مزيت $μs = {1|√3}$ . حيث $μs$ معامل الاحتكاك الثابت.',
+ slider:{l:'حرّك زاوية السطح θ',min:0,max:80,step:1,def:20,f:v=>'θ = '+v+'°'},
+ steps:[
+  {t:'نرتّب العلاقة',p:'نقسم الطرفين على $cos θ$ :',e:['sin θ = μs cos θ','{sin θ|cos θ} = μs   ⇒   tan θ = μs']},
+  {t:'المطاط على الإسمنت',e:['tan θ = √3   ⇒   θ = 60° = {π|3}'],res:'ii) زاوية الانزلاق 60°'},
+  {t:'الزجاج على معدن مزيت',e:['tan θ = {1|√3}   ⇒   θ = 30° = {π|6}'],res:'iii) زاوية الانزلاق 30°'}],
+ draw(g,W,H,s,p,T,v){
+  const th=v*Math.PI/180,mu=s===1?Math.sqrt(3):s===2?1/Math.sqrt(3):null,crit=s===1?60:s===2?30:null;
+  const ox=W*0.12,oy=H*0.85,L=W*0.76;const ex=ox+L*Math.cos(th),ey=oy-L*Math.sin(th);
+  poly(g,[[ox,oy],[ex,ey],[ex,oy]],s===1?'#d9d9d9':s===2?'#d6ecf7':'#eee',C.navy);
+  arcA(g,ox,oy,FS*2.6,-th,0,C.gold);txt(g,v+'°',ox+FS*3.8,oy-FS*0.7,{s:FS*0.95,c:C.goldd,halo:1});
+  const slide=crit!==null&&v>=crit;let d=0.55;if(slide)d=0.55-((T*0.35)%0.5);
+  const bx=ox+L*d*Math.cos(th),by=oy-L*d*Math.sin(th);g.save();g.translate(bx,by);g.rotate(-th);
+  g.fillStyle=s===1?'#333':s===2?'rgba(160,210,240,0.85)':C.gold;g.fillRect(-FS*2,-FS*2,FS*4,FS*2);g.strokeStyle=C.navy;g.lineWidth=2;g.strokeRect(-FS*2,-FS*2,FS*4,FS*2);g.restore();
+  const nm=s===1?'مطاط على إسمنت':s===2?'زجاج على معدن مزيت':'';if(nm)txt(g,nm,W*0.5,H*0.1,{ar:1,s:FS*1.1,c:C.navy});
+  if(crit!==null){txt(g,'زاوية الانزلاق = '+crit+'°',W*0.5,H*0.1+FS*1.6,{ar:1,s:FS*0.95,c:C.red});
+   txt(g,slide?'ينزلق':'ثابت',W*0.82,H*0.25,{ar:1,s:FS*1.2,c:slide?C.red:C.green});}
+  else txt(g,'tan θ = μs',W*0.5,H*0.12,{s:FS*1.2,c:C.navy});
+ }});
+
 /* ===== chapters order ===== */
 P.forEach(pr=>{pr.ch=pr.ch||chOfPage(pr.page);pr.num=+(pr.sq||0);});
 P.sort((a,b)=>a.ch-b.ch||a.page-b.page||(a.ex?0:1)-(b.ex?0:1)||a.num-b.num);
@@ -689,7 +838,7 @@ go(0);requestAnimationFrame(loop);
 <script>
 (function(){if(typeof CH!=='undefined')return;try{const ps=P.map(p=>+p.page).filter(x=>x);document.getElementById('pgr').textContent='من ص '+Math.min(...ps)+' إلى ص '+Math.max(...ps);}catch(e){}})();
 (function(){const mq=matchMedia('(orientation:portrait) and (max-width:820px)');const rs=renderSteps;
-renderSteps=function(){rs.apply(this,arguments);const was=document.body.classList.contains('solving');document.body.classList.toggle('solving',step>0);if(!mq.matches)return;if(step>0&&!was)window.scrollTo(0,0);if(step>0){requestAnimationFrame(()=>{const c=document.querySelector('#steps .st.cur');if(c)c.scrollIntoView({block:'nearest',behavior:'smooth'});});}else window.scrollTo(0,0);};})();
+let lastK=-1,lastS=-1;renderSteps=function(){const el=document.getElementById('steps');const o=el.querySelector('.st.cur');const oh=o?o.outerHTML:null;const same=(lastK===cur);const back=same&&step<lastS;rs.apply(this,arguments);if(same&&oh&&step!==lastS){const n=el.querySelector('.st.cur');if(n){n.classList.toggle('back',back);const t=document.createElement('div');t.innerHTML=oh;const g=t.firstChild;g.classList.remove('cur');g.classList.add('gone');if(back)g.classList.add('back');el.insertBefore(g,el.firstChild);setTimeout(()=>{g.remove();},520);}}lastK=cur;lastS=step;const was=document.body.classList.contains('solving');document.body.classList.toggle('solving',step>0);if(!mq.matches)return;if(step>0&&!was)window.scrollTo(0,0);if(step>0){requestAnimationFrame(()=>{const c=document.querySelector('#steps .st.cur');if(c)c.scrollIntoView({block:'nearest',behavior:'smooth'});});}else window.scrollTo(0,0);};})();
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload();}});addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});}).catch(()=>{});});}
 </script>
 </body>
