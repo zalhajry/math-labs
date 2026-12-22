@@ -585,7 +585,14 @@ P.push({tab:'سباق البريد',page:9,sq:'14',
   {t:'المسافة المشتركة',p:'نأخذ تقاطع الفترتين، وهي منطقة الاستلام:',e:['[0 , 200] ∩ [198 , 400] = [198 , 200]'],res:'ii) المسافة المشتركة = $[198 , 200]$ وطولها 2 م'}],
  draw(g,W,H,s,p,T){
   const x0=W*0.08,x1=W*0.92,y=H*0.5;const X=NL(g,x0,x1,y,0,400,{ticks:[0,100,200,300,400]});
-  const k=(T*0.12)%1;person(g,X(k<0.5?k*400:200),y-FS*4.6,FS*1.5,C.sky,T*8);if(k>=0.495)person(g,X(198+(k-0.495)/0.505*202),y-FS*4.6,FS*1.5,C.goldd,T*8);
+  const k=(T*0.1)%1,fy=H*0.335,rs=Math.min(FS*2.4,H*0.12);const d1=Math.min(k/0.5,1)*200,x1r=X(d1+(k>0.5?Math.min((k-0.5)*30,6):0));
+  const d2=k<0.49?198:198+Math.min((k-0.49)/0.5,1)*202;
+  g.save();g.fillStyle='rgba(255,255,255,0.85)';g.fillRect(X(198),H*0.18,X(200)-X(198)+2,H*0.18);g.restore();txt(g,'منطقة الاستلام',X(199),H*0.165,{ar:1,s:FS*0.75,c:'#fff',halo:1});
+  if(k<0.49)standing(g,X(198)+rs*0.5,fy,rs,'#e8a317');else athlete(g,X(d2),fy,rs,T*10,'#e8a317',1);
+  if(k<0.5)athlete(g,X(d1),fy-H*0.005,rs,T*10,'#1e63b8',1);else standing(g,x1r,fy,rs,'#1e63b8');
+  const bx=k<0.49?X(d1)+rs*0.3:X(d2)+rs*0.3,by=fy-rs*1.15;g.save();g.translate(bx,by);g.rotate(-0.4);g.fillStyle=lg(g,-rs*0.2,0,rs*0.2,0,[[0,'#f2b705'],[0.5,'#fff2b0'],[1,'#c99400']]);rr(g,-rs*0.2,-rs*0.05,rs*0.4,rs*0.1,rs*0.04);g.fill();g.restore();
+  if(k>=0.47&&k<0.53){g.save();g.globalAlpha=1-Math.abs(k-0.5)/0.03;txt(g,'تسليم العصا!',X(199),H*0.06,{ar:1,s:FS*1.1,c:'#fff',halo:1});g.restore();}
+  txt(g,'العداء الأول',X(100),H*0.415,{ar:1,s:FS*0.8,c:'#1e63b8'});txt(g,'العداء الثاني',X(300),H*0.415,{ar:1,s:FS*0.8,c:'#c98a00'});
   IV(g,X,y-FS*1.6,0,200,{c:C.sky,ca:1,cb:1,lab:'الأول',p:s===0?ease(p):1});
   IV(g,X,y-FS*2.6,198,400,{c:C.goldd,ca:1,cb:1,lab:'الثاني',p:s===0?ease(cl(p*1.5-0.4,0,1)):1});
   if(s>=1)IV(g,X,y+FS*2.4,0,400,{c:C.green,ca:1,cb:1,lab:'الاتحاد',m:'[0 , 400]',below:1,p:s===1?ease(p):1,a:s>1?0.35:1});
@@ -604,7 +611,7 @@ P.push({tab:'امتحان الرياضيات',page:9,sq:'15',
  draw(g,W,H,s,p,T){
   const x0=W*0.08,x1=W*0.92,y=H*0.62;const X=NL(g,x0,x1,y,0,180,{ticks:[0,15,60,90,120,150,180]});
   txt(g,'الوقت بالدقائق',W*0.5,y+FS*5.6,{ar:1,s:FS*0.85,c:'#33597d'});
-  const m=(T*20)%200;const cx=W*0.5,cy=H*0.17,r=Math.min(W,H)*0.11;g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=FS*0.18;g.strokeStyle=C.navy;g.stroke();
+  const m=(T*20)%200;const cx=W*0.5,cy=H*0.17,r=Math.min(W,H)*0.11;g.save();g.globalAlpha=0;g.beginPath();g.arc(cx,cy,r,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=FS*0.18;g.strokeStyle=C.navy;g.stroke();
   for(let k=0;k<12;k++){const a=k/12*Math.PI*2;seg(g,cx+Math.sin(a)*r*0.82,cy-Math.cos(a)*r*0.82,cx+Math.sin(a)*r*0.95,cy-Math.cos(a)*r*0.95,{c:C.navy});}
   const t=Math.min(m,180),a=t/180*Math.PI*2;seg(g,cx,cy,cx+Math.sin(a)*r*0.75,cy-Math.cos(a)*r*0.75,{c:C.red,w:FS*0.15});g.restore();
   txt(g,Math.round(t)+' د',cx+r*1.6,cy,{ar:1,s:FS,c:C.red});
@@ -1290,9 +1297,29 @@ function cityA(g,x,by,w,h,col,mosque){g.save();g.fillStyle=col||'#9fb6c9';for(le
  g.restore();}
 /* ---------- chapter 1 scenes ---------- */
 wrapDraw('سباق البريد',(g,W,H,s,p,T)=>{trackStraight(g,0,0,W,H*0.36,4);});
-wrapDraw('امتحان الرياضيات',(g,W,H,s,p,T)=>{g.fillStyle=lg(g,0,0,0,H*0.36,[[0,'#f6efe1'],[1,'#e9dcc2']]);g.fillRect(0,0,W,H*0.36);
- g.fillStyle='#2f5d4a';rr(g,W*0.62,H*0.04,W*0.34,H*0.27,FS*0.3);g.fill();g.strokeStyle='#8a5a2b';g.lineWidth=FS*0.3;g.stroke();txt(g,'امتحان الرياضيات',W*0.79,H*0.12,{ar:1,s:FS*0.85,c:'#fff'});txt(g,'180 دقيقة',W*0.79,H*0.22,{ar:1,s:FS*0.8,c:'#ffe28a'});},
- (g,W,H,s,p,T)=>{const m=(T*20)%200;wallClock(g,W*0.5,H*0.17,Math.min(W,H)*0.12,Math.min(m,180)*12);});
+function studentDesk(g,x,y,s,shirt,present,writing,done,T,dir){g.save();g.translate(x,y);g.scale(dir||1,1);const skin='#c98b5e';
+ // chair
+ g.fillStyle='#5a3a1e';g.fillRect(-s*0.75,-s*0.95,s*0.08,s*0.95);g.fillRect(-s*0.78,-s*0.55,s*0.42,s*0.07);g.fillRect(-s*0.4,-s*0.5,s*0.06,s*0.5);
+ if(present){g.fillStyle='#22313f';g.fillRect(-s*0.62,-s*0.62,s*0.42,s*0.13);g.fillRect(-s*0.26,-s*0.62,s*0.12,s*0.6);
+  g.fillStyle=shirt;rr(g,-s*0.7,-s*1.25,s*0.36,s*0.66,s*0.08);g.fill();
+  g.fillStyle=skin;g.beginPath();g.arc(-s*0.42+(done?0:s*0.06),-s*1.42,s*0.17,0,7);g.fill();g.fillStyle='#2b1d12';g.beginPath();g.arc(-s*0.44+(done?0:s*0.06),-s*1.47,s*0.17,Math.PI*0.95,Math.PI*2.05);g.fill();
+  g.strokeStyle=shirt;g.lineWidth=s*0.1;g.lineCap='round';const wob=writing?Math.sin(T*14)*s*0.03:0;
+  if(done){g.beginPath();g.moveTo(-s*0.45,-s*1.15);g.lineTo(-s*0.35,-s*1.7);g.stroke();g.fillStyle=skin;g.beginPath();g.arc(-s*0.34,-s*1.76,s*0.06,0,7);g.fill();}
+  else{g.beginPath();g.moveTo(-s*0.45,-s*1.1);g.lineTo(-s*0.1,-s*0.86);g.lineTo(s*0.12+wob,-s*0.82);g.stroke();g.fillStyle=skin;g.beginPath();g.arc(s*0.14+wob,-s*0.82,s*0.05,0,7);g.fill();
+   g.strokeStyle='#1b4f8a';g.lineWidth=s*0.025;g.beginPath();g.moveTo(s*0.14+wob,-s*0.82);g.lineTo(s*0.2+wob,-s*0.92);g.stroke();}}
+ // desk
+ woodFill(g,-s*0.25,-s*0.8,s*0.9,s*0.08,0);g.fillStyle='#5a3a1e';g.fillRect(-s*0.2,-s*0.72,s*0.06,s*0.72);g.fillRect(s*0.55,-s*0.72,s*0.06,s*0.72);
+ g.fillStyle='#fff';g.save();g.translate(s*0.15,-s*0.81);g.transform(1,0,-0.6,0.25,0,0);g.fillRect(-s*0.2,-s*0.3,s*0.42,s*0.3);g.strokeStyle='#9bb';g.lineWidth=1;for(let k=1;k<5;k++){g.beginPath();g.moveTo(-s*0.17,-s*0.3+k*s*0.06);g.lineTo(s*0.18,-s*0.3+k*s*0.06);g.stroke();}g.restore();
+ g.restore();}
+wrapDraw('امتحان الرياضيات',(g,W,H,s,p,T)=>{g.fillStyle=lg(g,0,0,0,H*0.36,[[0,'#f6efe1'],[1,'#e9dcc2']]);g.fillRect(0,0,W,H*0.36);g.fillStyle='#b99a6b';g.fillRect(0,H*0.355,W,H*0.012);},
+ (g,W,H,s,p,T)=>{const m=(T*20)%200,r=Math.min(W,H)*0.11,ss=Math.min(H*0.16,W*0.16),fy=H*0.355;wallClock(g,W*0.5,H*0.17,r,Math.min(m,180)*12);
+  // Ahmed (left): from 0 to 150
+  studentDesk(g,W*0.2,fy,ss,'#2a7cc0',true,m<150,m>=150,T,1);txt(g,'أحمد',W*0.2,fy-ss*2.05,{ar:1,s:FS*0.95,c:'#1e63b8',halo:1});
+  if(m>=150){txt(g,'خلصت ✓',W*0.2+ss*0.1,fy-ss*1.85-FS*1.2,{ar:1,s:FS*0.8,c:C.green,halo:1});}
+  // Muhannad (right): arrives at 15, till 180
+  const pres=m>=15;studentDesk(g,W*0.8,fy,ss,'#c0392b',pres,pres&&m<180,false,T,-1);txt(g,'مهند',W*0.8,fy-ss*2.05,{ar:1,s:FS*0.95,c:'#c0392b',halo:1});
+  if(!pres){g.save();g.globalAlpha=0.9;txt(g,'متأخر 15 دقيقة',W*0.8,fy-ss*1.1,{ar:1,s:FS*0.8,c:C.red,halo:1});g.restore();}
+  txt(g,Math.floor(Math.min(m,180))+' min',W*0.5,H*0.17+r*1.35,{s:FS*0.9,c:C.navy,halo:1});});
 wrapDraw('أسطوانة الغوص',(g,W,H,s,p,T)=>{g.fillStyle=lg(g,0,0,0,H*0.72,[[0,'#48b6e8'],[1,'#0d5d8f']]);g.fillRect(0,0,W,H*0.72);
  g.save();g.globalAlpha=0.18;for(let k=0;k<6;k++){g.fillStyle='#fff';g.beginPath();g.moveTo(W*(0.1+k*0.18)+Math.sin(T+k)*10,0);g.lineTo(W*(0.16+k*0.18),0);g.lineTo(W*(0.05+k*0.18),H*0.7);g.lineTo(W*(0.0+k*0.18),H*0.7);g.fill();}g.restore();
  bubbles(g,0,0,W,H*0.7,T,26);diver(g,W*0.2+Math.sin(T*0.5)*W*0.03,H*0.3,FS*1.3,T);},
