@@ -525,7 +525,9 @@ function IV(g,X,y,a,b,o){o=o||{};const pr=o.p===undefined?1:o.p;if(pr<=0)return;
  else dot(g,xa,y,{open:!o.ca,c:o.c||C.sky,sc:o.c||C.sky,r:FS*0.3});
  if(pr>=1){if(b===Infinity){g.beginPath();g.moveTo(xb+ah*0.3,y);g.lineTo(xb-ah*0.7,y-ah*0.6);g.lineTo(xb-ah*0.7,y+ah*0.6);g.fill();}
   else dot(g,xb,y,{open:!o.cb,c:o.c||C.sky,sc:o.c||C.sky,r:FS*0.3});}
- if(o.lab&&pr>=1)txt(g,o.lab,(xa+xb)/2,y-FS*0.95,{s:o.ls||FS*0.9,c:o.lc||o.c||C.navy,halo:1,ar:o.ar});
+ if(pr>=1&&(o.lab||o.m)){const cx=(xa+xb)/2,ly=o.below?y+FS*1.05:y-FS*0.95,s=o.ls||FS*0.9,col=o.lc||o.c||C.navy;
+  if(o.lab&&o.m){txt(g,o.lab,cx+FS*0.25,ly,{s:s,c:col,halo:1,ar:1,al:'left'});txt(g,o.m,cx-FS*0.25,ly,{s:s,c:col,halo:1,al:'right'});}
+  else if(o.lab)txt(g,o.lab,cx,ly,{s:s,c:col,halo:1,ar:1});else txt(g,o.m,cx,ly,{s:s,c:col,halo:1});}
  g.restore();}
 function person(g,x,y,s,col,phase){g.save();g.translate(x,y);g.strokeStyle=col||C.navy;g.fillStyle=col||C.navy;g.lineWidth=Math.max(2,s*0.12);g.lineCap='round';
  g.beginPath();g.arc(0,-s*1.55,s*0.22,0,7);g.fill();const sw=Math.sin(phase||0)*0.6;
@@ -540,18 +542,17 @@ P.push({tab:'سباق البريد',page:9,sq:'14',
  steps:[
   {t:'مسافة كل عداء',p:'السباق $400$ م بين عداءين، فكل عداء يركض $200$ م. العداء الثاني يستلم قبل مترين من نهاية مسافة الأول، يعني من $198$.',
    rows:[['العداء الأول','[0 , 200]'],['العداء الثاني','[198 , 400]']]},
-  {t:'المسافة التي قطعاها معاً',p:'نأخذ اتحاد الفترتين:',e:['[0 , 200] ∪ [198 , 400] = [0 , 400]'],res:'i) المسافة = [0 , 400]'},
-  {t:'المسافة المشتركة',p:'نأخذ تقاطع الفترتين، وهي منطقة الاستلام:',e:['[0 , 200] ∩ [198 , 400] = [198 , 200]'],res:'ii) المسافة المشتركة = [198 , 200] وطولها 2 م'}],
+  {t:'المسافة التي قطعاها معاً',p:'نأخذ اتحاد الفترتين:',e:['[0 , 200] ∪ [198 , 400] = [0 , 400]'],res:'i) المسافة = $[0 , 400]$'},
+  {t:'المسافة المشتركة',p:'نأخذ تقاطع الفترتين، وهي منطقة الاستلام:',e:['[0 , 200] ∩ [198 , 400] = [198 , 200]'],res:'ii) المسافة المشتركة = $[198 , 200]$ وطولها 2 م'}],
  draw(g,W,H,s,p,T){
-  const x0=W*0.08,x1=W*0.92,y=H*0.5;const X=NL(g,x0,x1,y,0,400,{ticks:[0,100,198,300,400]});
-  txt(g,'200',X(200),y+FS*0.95,{s:FS*0.8,c:'#33597d',halo:1});
+  const x0=W*0.08,x1=W*0.92,y=H*0.5;const X=NL(g,x0,x1,y,0,400,{ticks:[0,100,200,300,400]});
   const k=(T*0.12)%1;person(g,X(k<0.5?k*400:200),y-FS*4.6,FS*1.5,C.sky,T*8);if(k>=0.495)person(g,X(198+(k-0.495)/0.505*202),y-FS*4.6,FS*1.5,C.goldd,T*8);
-  IV(g,X,y-FS*1.6,0,200,{c:C.sky,ca:1,cb:1,lab:s===0?'الأول':'',ar:1,p:s===0?ease(p):1});
-  IV(g,X,y-FS*2.6,198,400,{c:C.gold,ca:1,cb:1,lab:s===0?'الثاني':'',ar:1,p:s===0?ease(cl(p*1.5-0.4,0,1)):1});
-  if(s>=1)IV(g,X,y+FS*2.4,0,400,{c:C.green,ca:1,cb:1,lab:'الاتحاد [0 , 400]',ar:1,p:s===1?ease(p):1,a:s>1?0.35:1});
+  IV(g,X,y-FS*1.6,0,200,{c:C.sky,ca:1,cb:1,lab:'الأول',p:s===0?ease(p):1});
+  IV(g,X,y-FS*2.6,198,400,{c:C.goldd,ca:1,cb:1,lab:'الثاني',p:s===0?ease(cl(p*1.5-0.4,0,1)):1});
+  if(s>=1)IV(g,X,y+FS*2.4,0,400,{c:C.green,ca:1,cb:1,lab:'الاتحاد',m:'[0 , 400]',below:1,p:s===1?ease(p):1,a:s>1?0.35:1});
   if(s>=2){const bx=W*0.3,by=H*0.74,bw=W*0.4,bh=H*0.2;card(g,bx,by,bw,bh,'#fff8e0');
    const Z=NL(g,bx+FS*1.5,bx+bw-FS*1.5,by+bh*0.62,194,204,{ticks:[196,198,200,202]});
-   IV(g,Z,by+bh*0.62,198,200,{c:C.red,ca:1,cb:1,lab:'التقاطع [198 , 200]',ar:1,p:ease(p)});
+   IV(g,Z,by+bh*0.62,198,200,{c:C.red,ca:1,cb:1,lab:'التقاطع',m:'[198 , 200]',p:ease(p)});
    seg(g,X(199),y,bx+bw/2,by,{c:C.red,dash:[6,5]});}
  }});
 P.push({tab:'امتحان الرياضيات',page:9,sq:'15',
@@ -559,20 +560,20 @@ P.push({tab:'امتحان الرياضيات',page:9,sq:'15',
  steps:[
   {t:'فترة كل طالب',p:'أحمد بدأ من بداية الامتحان وخلص بعد $150$ دقيقة. مهند بدأ بعد $15$ دقيقة وبقي لنهاية الامتحان $180$ دقيقة.',
    rows:[['أحمد','[0 , 150]'],['مهند','[15 , 180]']]},
-  {t:'فترة التقاطع',p:'الوقت اللي كان بيه الطالبان يكتبان سوية:',e:['[0 , 150] ∩ [15 , 180] = [15 , 150]'],res:'i) التقاطع = [15 , 150]'},
-  {t:'فترة الاتحاد',p:'كل الوقت اللي كان بيه واحد منهم على الأقل يكتب:',e:['[0 , 150] ∪ [15 , 180] = [0 , 180]'],res:'ii) الاتحاد = [0 , 180]'}],
+  {t:'فترة التقاطع',p:'الوقت اللي كان بيه الطالبان يكتبان سوية:',e:['[0 , 150] ∩ [15 , 180] = [15 , 150]'],res:'i) التقاطع = $[15 , 150]$'},
+  {t:'فترة الاتحاد',p:'كل الوقت اللي كان بيه واحد منهم على الأقل يكتب:',e:['[0 , 150] ∪ [15 , 180] = [0 , 180]'],res:'ii) الاتحاد = $[0 , 180]$'}],
  draw(g,W,H,s,p,T){
   const x0=W*0.08,x1=W*0.92,y=H*0.62;const X=NL(g,x0,x1,y,0,180,{ticks:[0,15,60,90,120,150,180]});
-  txt(g,'الوقت بالدقائق',W*0.5,y+FS*2.1,{ar:1,s:FS*0.85,c:'#33597d'});
+  txt(g,'الوقت بالدقائق',W*0.5,y+FS*5.6,{ar:1,s:FS*0.85,c:'#33597d'});
   const m=(T*20)%200;const cx=W*0.5,cy=H*0.17,r=Math.min(W,H)*0.11;g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=FS*0.18;g.strokeStyle=C.navy;g.stroke();
   for(let k=0;k<12;k++){const a=k/12*Math.PI*2;seg(g,cx+Math.sin(a)*r*0.82,cy-Math.cos(a)*r*0.82,cx+Math.sin(a)*r*0.95,cy-Math.cos(a)*r*0.95,{c:C.navy});}
   const t=Math.min(m,180),a=t/180*Math.PI*2;seg(g,cx,cy,cx+Math.sin(a)*r*0.75,cy-Math.cos(a)*r*0.75,{c:C.red,w:FS*0.15});g.restore();
   txt(g,Math.round(t)+' د',cx+r*1.6,cy,{ar:1,s:FS,c:C.red});
   seg(g,X(t),y-FS*4.6,X(t),y+FS*0.4,{c:C.red,dash:[5,5]});
-  IV(g,X,y-FS*1.7,0,150,{c:C.sky,ca:1,cb:1,lab:'أحمد',ar:1,p:s===0?ease(p):1});
-  IV(g,X,y-FS*3.2,15,180,{c:C.gold,ca:1,cb:1,lab:'مهند',ar:1,p:s===0?ease(cl(p*1.5-0.4,0,1)):1});
-  if(s===1)IV(g,X,y+FS*3.2,15,150,{c:C.red,ca:1,cb:1,lab:'التقاطع [15 , 150]',ar:1,p:ease(p)});
-  if(s===2)IV(g,X,y+FS*3.2,0,180,{c:C.green,ca:1,cb:1,lab:'الاتحاد [0 , 180]',ar:1,p:ease(p)});
+  IV(g,X,y-FS*1.7,0,150,{c:C.sky,ca:1,cb:1,lab:'أحمد',m:'[0 , 150]',p:s===0?ease(p):1});
+  IV(g,X,y-FS*3.2,15,180,{c:C.gold,ca:1,cb:1,lab:'مهند',m:'[15 , 180]',p:s===0?ease(cl(p*1.5-0.4,0,1)):1});
+  if(s===1)IV(g,X,y+FS*3.2,15,150,{c:C.red,ca:1,cb:1,lab:'التقاطع',m:'[15 , 150]',below:1,p:ease(p)});
+  if(s===2)IV(g,X,y+FS*3.2,0,180,{c:C.green,ca:1,cb:1,lab:'الاتحاد',m:'[0 , 180]',below:1,p:ease(p)});
  }});
 P.push({tab:'أسطوانة الغوص',page:14,sq:'20',
  q:'غوص: يجب أن يبقى ضغط أسطوانة الغوص $1136$ كغم لكل بوصة مربعة، بزيادة أو نقصان لا يتجاوز $227$ كغم لكل بوصة مربعة. اكتب متباينة تبين مدى الضغط المثالي لأسطوانة الغاز.',
@@ -580,7 +581,7 @@ P.push({tab:'أسطوانة الغوص',page:14,sq:'20',
  steps:[
   {t:'نفرض الضغط p',p:'الفرق بين الضغط و $1136$ ما يتجاوز $227$ ، والفرق يكتب بالقيمة المطلقة:',e:['| p − 1136 | ≤ 227']},
   {t:'نفك القيمة المطلقة',e:['−227 ≤ p − 1136 ≤ 227']},
-  {t:'نضيف 1136 للأطراف الثلاثة',e:['1136 − 227 ≤ p ≤ 1136 + 227','909 ≤ p ≤ 1363'],res:'الضغط المثالي: 909 ≤ p ≤ 1363 كغم لكل بوصة مربعة'}],
+  {t:'نضيف 1136 للأطراف الثلاثة',e:['1136 − 227 ≤ p ≤ 1136 + 227','909 ≤ p ≤ 1363'],res:'الضغط المثالي: $909 ≤ p ≤ 1363$ كغم لكل بوصة مربعة'}],
  draw(g,W,H,s,p,T,v){
   const ok=Math.abs(v-1136)<=227;
   const cx=W*0.5,cy=H*0.36,r=Math.min(W*0.3,H*0.27);g.save();
@@ -603,7 +604,7 @@ P.push({tab:'علب عسل التمر',page:14,sq:'21',
   {t:'نفرض وزن العلبة w',p:'العلبة تُرفض إذا الفرق بين وزنها و $950$ أكبر من $10$ :',e:['| w − 950 | > 10']},
   {t:'نفك القيمة المطلقة',p:'المتباينة ( أكبر من ) تنفك لحالتين:',e:['w − 950 > 10   أو   w − 950 < −10']},
   {t:'نضيف 950',e:['w > 960   أو   w < 940']},
-  {t:'التمثيل على مستقيم الأعداد',p:'دائرة مفتوحة عند $940$ و $960$ لأن المتباينة بدون مساواة.',e:['{w ∈ R : w < 940} ∪ {w ∈ R : w > 960}'],res:'العلب المرفوضة: w < 940 أو w > 960'}],
+  {t:'التمثيل على مستقيم الأعداد',p:'دائرة مفتوحة عند $940$ و $960$ لأن المتباينة بدون مساواة.',e:['{w ∈ R : w < 940} ∪ {w ∈ R : w > 960}'],res:'العلب المرفوضة: $w < 940$ أو $w > 960$'}],
  draw(g,W,H,s,p,T,v){
   const bad=Math.abs(v-950)>10;
   const bx=W*0.5,by=H*0.36,bw=Math.min(W*0.16,H*0.3),bh=bw*1.15;g.save();
@@ -642,8 +643,8 @@ function go(k){cur=k;step=0;t0=performance.now();const pr=P[k];sv=pr.slider?pr.s
  renderSteps();resize();}
 function stepHTML(st,k,isCur){let h='<div class="st'+(isCur?' cur':'')+'"><h3><span class="n">'+(k+1)+')</span><span>'+st.t+'</span></h3>';
  if(st.p)h+='<p>'+AR(st.p)+'</p>';
- if(st.e)st.e.forEach(l=>h+='<div class="eq">'+HT(l)+'</div>');
- if(st.rows){h+='<div class="rows">';st.rows.forEach(r=>h+='<div class="a">'+r[0]+'</div><div class="eq">'+HT(r[1])+'</div>');h+='</div>';}
+ if(st.e)st.e.forEach(l=>h+='<div class="eq"><span dir="ltr" style="unicode-bidi:isolate">'+HT(l)+'</span></div>');
+ if(st.rows){h+='<div class="rows">';st.rows.forEach(r=>h+='<div class="a">'+r[0]+'</div><div class="eq"><span dir="ltr" style="unicode-bidi:isolate">'+HT(r[1])+'</span></div>');h+='</div>';}
  if(st.tb){h+='<table class="tv"><tr>'+st.tb.h.map(c=>'<th>'+c+'</th>').join('')+'</tr><tr>'+st.tb.r.map((c,i)=>i?'<td>'+c+'</td>':'<th>'+c+'</th>').join('')+'</tr></table>';}
  if(st.res)h+='<div class="res">'+AR(st.res)+'</div>';
  return h+'</div>';}
