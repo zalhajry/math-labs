@@ -2094,13 +2094,13 @@ function gaitJ(S,ph,o){o=o||{};const A=o.stride||S*0.16,lift=o.lift||S*0.05,lean
  const sw=a=>{const e=[sh[0]+Math.sin(a)*S*0.165,sh[1]+Math.cos(a)*S*0.165];return [e[0]+Math.sin(a+0.35)*S*0.15,e[1]+Math.cos(a+0.35)*S*0.15];};J.hN=o.hand||sw(-0.4*Math.sin(2*Math.PI*ph));J.hF=o.handF||sw(0.4*Math.sin(2*Math.PI*ph));
  J.eN=ik2(sh,J.hN,S*0.165,S*0.155,-1);J.eF=ik2(sh,J.hF,S*0.165,S*0.155,-1);return J;}
 walkJ=function(s,ph,arm){const J=gaitJ(s,ph/(2*Math.PI),{});if(arm){J.hN=arm;J.eN=ik2(J.sh,arm,s*0.165,s*0.155,-1);}return J;};
-function runJ(S,ph){const lean=0.36,L1=S*0.245,L2=S*0.245;const legA=p=>{const sp=Math.sin(p);const th=sp>0?0.85*sp:0.5*sp,kf=0.36+1.45*Math.max(0,Math.sin(p+2.6))**1.2;return [th,th-kf];};
+function runJ(S,ph){const lean=0.42,L1=S*0.245,L2=S*0.245;const legA=p=>{const sp=Math.sin(p);const th=sp>0?0.85*sp:0.5*sp,kf=0.36+1.45*Math.max(0,Math.sin(p+2.6))**1.2;return [th,th-kf];};
  const rel=[];const hip0=[0,0];const legs=[0,Math.PI].map(o=>{const a=legA(ph+o);const k=[Math.sin(a[0])*L1,Math.cos(a[0])*L1];const an=[k[0]+Math.sin(a[1])*L2,k[1]+Math.cos(a[1])*L2];return {k,an,fa:a[1]*0.35};});
  const lowest=Math.max(legs[0].an[1],legs[1].an[1]);const air=S*0.025*Math.max(0,Math.sin(2*ph));const dy=-(lowest+S*0.048)-air;
  const sh=(p)=>[p[0],p[1]+dy];const hip=[0,dy];const shp=[Math.sin(lean)*S*0.3,dy-Math.cos(lean)*S*0.3];const hd=[shp[0]+Math.sin(lean)*S*0.05+S*0.03,shp[1]-S*0.095];
  const J={hip,sh:shp,hd,kN:sh(legs[0].k),fN:[legs[0].an[0],legs[0].an[1]+dy+S*0.048],faN:legs[0].fa,kF:sh(legs[1].k),fF:[legs[1].an[0],legs[1].an[1]+dy+S*0.048],faF:legs[1].fa,headAng:-0.05};
- const arm=(a)=>{const e=[shp[0]+Math.sin(a)*S*0.165,shp[1]+Math.cos(a)*S*0.165];const f=a+(a>0?1.25:1.1);return [e,[e[0]+Math.sin(f)*S*0.15,e[1]+Math.cos(f)*S*0.15]];};
- const ar=v=>v>0?0.55*v:1.0*v;const aN=arm(-0.15+ar(-Math.sin(ph+0.5))),aF=arm(-0.15+ar(Math.sin(ph+0.5)));J.eN=aN[0];J.hN=aN[1];J.eF=aF[0];J.hF=aF[1];return J;}
+ const arm=(a)=>{const e=[shp[0]+Math.sin(a)*S*0.165,shp[1]+Math.cos(a)*S*0.165];const f=a+(a>0?1.55:1.1);return [e,[e[0]+Math.sin(f)*S*0.15,e[1]+Math.cos(f)*S*0.15]];};
+ const ar=v=>v>0?0.38*v:1.0*v;const aN=arm(-0.15+ar(-Math.sin(ph+0.5))),aF=arm(-0.15+ar(Math.sin(ph+0.5)));J.eN=aN[0];J.hN=aN[1];J.eF=aF[0];J.hF=aF[1];return J;}
 athlete=function(g,x,y,s,ph,shirt,dir){const S=s*1.9;g.save();g.translate(x,y);g.scale(dir||1,1);g.fillStyle='rgba(0,0,0,0.16)';g.beginPath();g.ellipse(0,0,S*0.16,S*0.02,0,0,7);g.fill();
  sideFig(g,runJ(S,ph),{s:S,top:shirt||'#1e63b8',bot:'#1b2633',shorts:1,shoe:'#f4f4f4',collar:false});g.restore();};
 /* front view figure */
