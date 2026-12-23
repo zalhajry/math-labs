@@ -2277,6 +2277,154 @@ cyclist=function(g,s,T,col){col=col||'#c0392b';g.save();const sp=T*6;g.lineCap='
  g.strokeStyle='#2b2b2b';g.lineWidth=s*0.03;g.beginPath();g.moveTo(BB[0],BB[1]);g.lineTo(P1[0],P1[1]);g.stroke();
  sideFig(g,J,O,'near');g.restore();};
 
+/* ===== 15: إخراج (direction) — test on «سباق البريد» only =====
+ Direction sheet (12 s loop, step 0 = the story; steps 1-2 = the maths):
+ time      | movement                                   | light                    | camera                          | sound
+ 0.0-0.9   | runner 1 sinks into a set crouch (anticip.) | spot on runner 1         | close 1.3x on runner 1          | silence, soft tick at 0.4
+ 0.9-3.9   | eases into his run, no constant speed       | spot follows runner 1    | eases out to wide 1.0x          | whoosh, footfalls
+ 3.9-5.4   | runner 2 crouches, arm reaches back         | spot moves to the zone   | slow push-in 1.8x on the zone   | whoosh, footfalls fade (tension)
+ 5.4-6.4   | baton passes hand to hand, wobbles & settles| zone brightest           | holds on the hand-off           | bell hit on the pass
+ 5.4-6.9   | runner 1 eases to a stop, body settles      |                          |                                 |
+ 5.4-10.3  | runner 2 eases into speed, eases to a stop  | spot follows runner 2    | pulls back 1.2x and travels     | whoosh, footfalls, chime at 400
+ 10.3-12   | runner 2 settles, breathes                  | spot opens wide          | eases back to 1.0x, dip to white| silence
+ steps 1-2 | race keeps running behind, quieter          | spot on the new interval | slow drift-in 1.06x to the maths| soft pop on each reveal
+*/
+const IKE={io:t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2,sine:t=>-(Math.cos(Math.PI*t)-1)/2,out:t=>1-Math.pow(1-t,3),
+ back:t=>{const c1=1.9,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2);}};
+function ik01(t,a,b){return Math.max(0,Math.min(1,(t-a)/(b-a)));}
+function ikL(a,b,t){return a+(b-a)*t;}
+function ikP(a,b,t){return [ikL(a[0],b[0],t),ikL(a[1],b[1],t)];}
+
+/* ---- sound: synthesised with Web Audio, unlocked by the first tap ---- */
+const IKS=(function(){let ac=null,nb=null;
+ function unlock(){try{if(!ac){const A=(typeof window!=='undefined')&&(window.AudioContext||window.webkitAudioContext);if(!A)return;ac=new A();}if(ac.state==='suspended')ac.resume();}catch(e){}}
+ try{['pointerdown','keydown','touchstart'].forEach(n=>addEventListener(n,unlock,{passive:true}));}catch(e){}
+ function ok(){return !!ac&&ac.state==='running'&&!(typeof document!=='undefined'&&document.hidden);}
+ function noise(){if(nb)return nb;const n=ac.sampleRate*1.5;nb=ac.createBuffer(1,n,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return nb;}
+ function env(gn,t0,a,pk,d){gn.gain.setValueAtTime(0.0001,t0);gn.gain.exponentialRampToValueAtTime(pk,t0+a);gn.gain.exponentialRampToValueAtTime(0.0001,t0+a+d);}
+ function tone(f,t0,a,pk,d,type,f2){const o=ac.createOscillator(),gn=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+a+d);env(gn,t0,a,pk,d);o.connect(gn).connect(ac.destination);o.start(t0);o.stop(t0+a+d+0.05);}
+ return {
+  whoosh(dur,vol){if(!ok())return;const t0=ac.currentTime,s=ac.createBufferSource(),bp=ac.createBiquadFilter(),gn=ac.createGain();s.buffer=noise();bp.type='bandpass';bp.Q.value=1.4;
+   bp.frequency.setValueAtTime(260,t0);bp.frequency.exponentialRampToValueAtTime(1500,t0+dur*0.55);bp.frequency.exponentialRampToValueAtTime(420,t0+dur);
+   gn.gain.setValueAtTime(0.0001,t0);gn.gain.exponentialRampToValueAtTime(vol||0.16,t0+dur*0.5);gn.gain.exponentialRampToValueAtTime(0.0001,t0+dur);s.connect(bp).connect(gn).connect(ac.destination);s.start(t0);s.stop(t0+dur+0.05);},
+  hit(){if(!ok())return;const t0=ac.currentTime;tone(150,t0,0.005,0.35,0.25,'sine',60);tone(988,t0,0.004,0.16,0.9);tone(1482,t0,0.004,0.08,0.6);tone(1976,t0+0.01,0.004,0.04,0.4);},
+  chime(){if(!ok())return;const t0=ac.currentTime;[659,880,1319].forEach((f,i)=>tone(f,t0+i*0.11,0.01,0.12,0.7));},
+  pop(){if(!ok())return;tone(520,ac.currentTime,0.006,0.13,0.14,'sine',820);},
+  tick(){if(!ok())return;tone(1800,ac.currentTime,0.002,0.05,0.05,'square');},
+  step(v){if(!ok()||v<0.005)return;const t0=ac.currentTime,s=ac.createBufferSource(),lp=ac.createBiquadFilter(),gn=ac.createGain();s.buffer=noise();lp.type='lowpass';lp.frequency.value=380;env(gn,t0,0.004,v,0.07);s.connect(lp).connect(gn).connect(ac.destination);s.start(t0);s.stop(t0+0.1);}
+ };})();
+
+/* ---- the race timeline, solved once: positions come from eased speeds ---- */
+const IKR=(function(){const L=12,dt=1/240,n=Math.round(L/dt)+1,TH=5.4,TF0=10.3;
+ function sim(v1,v2){const d1=new Float32Array(n),d2=new Float32Array(n),s1=new Float32Array(n),s2=new Float32Array(n);let a=0,b=198,stop2=-1,fin=-1;
+  for(let i=0;i<n;i++){const t=i*dt;
+   let u=t<TH?IKE.io(ik01(t,0.9,2.4)):1-IKE.out(ik01(t,TH,TH+0.7));if(t<0.9)u=0;
+   let w=t<TH?0:IKE.io(ik01(t,TH,TH+1.6));if(b>=394&&stop2<0)stop2=t;if(b>=400&&fin<0)fin=t;if(stop2>=0)w*=1-IKE.sine(ik01(t,stop2,stop2+0.6));
+   s1[i]=u;s2[i]=w;d1[i]=a;d2[i]=b;a+=u*v1*dt;b+=w*v2*dt;}
+  return {d1,d2,s1,s2,stop2,fin};}
+ function solve(target,f){let lo=10,hi=200;for(let k=0;k<40;k++){const m=(lo+hi)/2;if(f(m)<target)lo=m;else hi=m;}return (lo+hi)/2;}
+ const iTH=Math.round(TH/dt);const v1=solve(198,v=>sim(v,60).d1[iTH]);
+ const v2b=solve(-TF0,v=>{const r=sim(v1,v);return r.fin<0?-99:-r.fin;});
+ const R=sim(v1,v2b);R.L=L;R.TH=TH;R.TF=R.fin;R.TS=R.stop2+0.6;R.dt=dt;R.v1=v1;R.v2=v2b;
+ R.at=(arr,t)=>{const x=Math.max(0,Math.min(L,t))/dt,i=Math.floor(x),f=x-i;return i+1<arr.length?arr[i]+(arr[i+1]-arr[i])*f:arr[arr.length-1];};
+ return R;})();
+
+/* ---- body poses: a side-on stand / set crouch, blended with the run cycle ---- */
+function ikStandJ(S,c,reach,breath){const L1=S*0.245,L2=S*0.245;
+ const thN=0.04+0.62*c,kfN=0.08+1.05*c;const kN=[Math.sin(thN)*L1,Math.cos(thN)*L1],aN=[kN[0]+Math.sin(thN-kfN)*L2,kN[1]+Math.cos(thN-kfN)*L2];
+ const thF=-0.05-0.42*c,kF=[Math.sin(thF)*L1,Math.cos(thF)*L1],v=Math.max(-L2,Math.min(L2,aN[1]-kF[1])),sa=-Math.acos(v/L2),aF=[kF[0]+Math.sin(sa)*L2,kF[1]+v];
+ const dy=-(aN[1]+S*0.048)+(breath||0),sh=p=>[p[0],p[1]+dy];const lean=0.07+0.55*c;
+ const shp=[Math.sin(lean)*S*0.3,dy-Math.cos(lean)*S*0.3],hd=[shp[0]+Math.sin(lean)*S*0.05+S*0.03,shp[1]-S*0.095];
+ const arm=(a,f)=>{const e=[shp[0]+Math.sin(a)*S*0.165,shp[1]+Math.cos(a)*S*0.165];return [e,[e[0]+Math.sin(f)*S*0.15,e[1]+Math.cos(f)*S*0.15]];};
+ const nA=ikL(-0.06,-1.3,reach),nF=ikL(0.25,-1.2,reach);const an=arm(nA,nF),af=arm(0.2+0.35*c,0.6+0.6*c);
+ return {hip:[0,dy],sh:shp,hd,kN:sh(kN),fN:[aN[0],0],faN:(thN-kfN)*0.35,kF:sh(kF),fF:[aF[0],0],faF:sa*0.35,headAng:-0.05+0.1*c,eN:an[0],hN:an[1],eF:af[0],hF:af[1]};}
+function ikBlend(A,B,w){const o={};for(const k in A){const a=A[k],b=B[k];if(b===undefined){o[k]=a;continue;}o[k]=Array.isArray(a)?[ikL(a[0],b[0],w),ikL(a[1],b[1],w)]:ikL(a,b,w);}return o;}
+function ikRunner(g,x,y,rs,J,shirt){const S=rs*1.9;g.save();g.translate(x,y);g.fillStyle='rgba(0,0,0,0.16)';g.beginPath();g.ellipse(0,0,S*0.16,S*0.02,0,0,7);g.fill();
+ sideFig(g,J,{s:S,top:shirt,bot:'#1b2633',shorts:1,shoe:'#f4f4f4',collar:false});g.restore();return [x+J.hN[0],y+J.hN[1]];}
+function ikBaton(g,p,ang,rs){g.save();g.translate(p[0],p[1]);g.rotate(ang);g.fillStyle=lg(g,-rs*0.2,0,rs*0.2,0,[[0,'#f2b705'],[0.5,'#fff2b0'],[1,'#c99400']]);rr(g,-rs*0.2,-rs*0.05,rs*0.4,rs*0.1,rs*0.04);g.fill();g.restore();}
+
+/* ---- camera: eased moves between planned shots ---- */
+function ikCam(W,H,tt,s,ts,F){
+ if(s===0){const K=[[0,1.3,'r1'],[0.9,1.3,'r1'],[2.7,1.0,'mid'],[3.9,1.0,'mid'],[5.2,1.8,'zone'],[6.4,1.8,'zone'],[7.7,1.2,'r2'],[10.3,1.2,'r2'],[11.3,1.0,'mid'],[12.01,1.0,'mid']];
+  let i=0;while(i<K.length-2&&tt>=K[i+1][0])i++;const a=K[i],b=K[i+1],w=IKE.io(ik01(tt,a[0],b[0]));return {z:ikL(a[1],b[1],w),f:ikP(F[a[2]],F[b[2]],w)};}
+ const w=IKE.sine(ik01(ts,0,2.2));return {z:ikL(1,1.07,w),f:ikP([W/2,H/2],s===1?F.union:F.card,w)};}
+function ikApply(g,W,H,cam){const z=cam.z,C=[W/2,H*0.46];let fx=cam.f[0],fy=cam.f[1];
+ fx=Math.max(C[0]/z,Math.min(W-(W-C[0])/z,fx));fy=Math.max(C[1]/z,Math.min(H-(H-C[1])/z,fy));
+ g.translate(C[0],C[1]);g.scale(z,z);g.translate(-fx,-fy);return p=>[C[0]+(p[0]-fx)*z,C[1]+(p[1]-fy)*z];}
+function ikSpot(g,W,H,p,r,a){g.save();g.fillStyle=rg(g,p[0],p[1],r*0.55,Math.max(W,H)*0.95,[[0,'rgba(9,28,52,0)'],[0.3,'rgba(13,59,102,'+(a*0.35)+')'],[1,'rgba(13,59,102,'+a+')']]);g.fillRect(0,0,W,H);
+ g.globalCompositeOperation='lighter';g.fillStyle=rg(g,p[0],p[1],0,r,[[0,'rgba(255,236,170,'+(a*0.35)+')'],[1,'rgba(255,236,170,0)']]);g.fillRect(0,0,W,H);g.restore();}
+
+const IKST={k:-1,s:-1,ts:0,tt:-1,ph1:0,ph2:0,lastT:0};
+(function(){const pr=TAB('سباق البريد');if(!pr)return;
+ pr.draw=function(g,W,H,s,p,T){
+  const R=IKR,L=R.L,tt=((T%L)+L)%L,TH=R.TH,TF=R.TF;
+  const live=(typeof P!=='undefined'&&P[cur]===this)&&!(typeof location!=='undefined'&&/sheet/.test(location.search||''));
+  if(IKST.k!==cur||IKST.s!==s){if(live&&IKST.k===cur&&s>IKST.s)IKS.pop();IKST.k=cur;IKST.s=s;IKST.ts=T;}
+  const ts=live?T-IKST.ts:9;
+  const x0=W*0.08,x1=W*0.92,y=H*0.5,fy=H*0.335,rs=Math.min(FS*3.2,H*0.155);
+  const Xf=v=>x0+v/400*(x1-x0);
+  const d1=R.at(R.d1,tt),d2=R.at(R.d2,tt),u1=R.at(R.s1,tt),u2=R.at(R.s2,tt);
+  const PHK=0.25,ph1=d1*PHK+0.6,ph2=(d2-198)*PHK+2.2;
+  // runner 1: set crouch -> run -> eases to a stop, chest still heaving
+  const set1=tt<0.9?IKE.io(ik01(tt,0,0.7))*0.85:0;
+  const st1=tt>TH+0.7?tt-(TH+0.7):-1,br1=st1>0?Math.sin(st1*7)*rs*0.04*Math.exp(-st1*0.9):0;
+  const w1=tt<0.9?0:Math.min(1,u1*1.15);
+  let J1=ikBlend(ikStandJ(rs*1.9,set1,0,br1),runJ(rs*1.9,ph1),w1);
+  if(tt>TH){const e=tt-TH,ft=0.22*Math.exp(-e*2.6)*Math.sin(e*7.5);J1.sh=[J1.sh[0]+ft*rs,J1.sh[1]];J1.hd=[J1.hd[0]+ft*rs*1.25,J1.hd[1]];}
+  // runner 2: waits, crouches and reaches back (anticipation) -> eases into the run -> stops, settles
+  const c2=tt<TH?IKE.io(ik01(tt,4.2,5.2))*0.7:0,re2=tt<TH?IKE.io(ik01(tt,4.4,5.2)):Math.max(0,1-ik01(tt,TH,TH+0.45));
+  const st2=tt>R.TS?tt-R.TS:-1,br2=st2>0?Math.sin(st2*6.5)*rs*0.04*Math.exp(-st2*0.8):0;
+  const w2=tt<TH?0:Math.min(1,u2*1.15);
+  let J2=ikBlend(ikStandJ(rs*1.9,c2,re2,br2),runJ(rs*1.9,ph2),w2);
+  if(tt>R.TS-0.3){const e=tt-(R.TS-0.3),ft=0.25*Math.exp(-e*2.2)*Math.sin(e*7);J2.sh=[J2.sh[0]+ft*rs,J2.sh[1]];J2.hd=[J2.hd[0]+ft*rs*1.25,J2.hd[1]];}
+  const r1x=Xf(d1),r2x=Xf(d2)+rs*0.42*(1-IKE.io(ik01(d2,198,300)));
+  // focus points (world)
+  const F={r1:[r1x,fy-rs*0.9],r2:[r2x,fy-rs*0.9],zone:[Xf(199)+rs*0.2,fy-rs*0.8],mid:[W/2,H*0.42],union:[Xf(200),y+FS*2.4],card:[W*0.5,H*0.84]};
+  const cam=ikCam(W,H,tt,s,ts,F);
+  g.save();const toS=ikApply(g,W,H,cam);
+  trackStraight(g,0,0,W,H*0.36,4);
+  // exchange zone
+  const zg=0.35+0.45*(s===0?IKE.sine(ik01(tt,3.9,5.2))*(1-ik01(tt,6.4,7.4)):0);
+  g.save();g.fillStyle='rgba(255,255,255,0.9)';g.fillRect(Xf(198)-1,0,Xf(200)-Xf(198)+3,H*0.36);g.fillStyle='rgba(242,183,5,'+zg+')';g.fillRect(Xf(196),0,Xf(202)-Xf(196),H*0.36);g.restore();
+  pill(g,'منطقة الاستلام',Xf(199),H*0.055,Math.max(11,FS*0.78),'#ffffff','#0b3d66');
+  // runners (the one behind is drawn first)
+  const h1=ikRunner(g,r1x,fy-H*0.005,rs,J1,'#1e63b8');
+  const h2=ikRunner(g,r2x,fy,rs,J2,'#e8a317');
+  // baton: in runner 1's hand, passes over 0.25 s, wobbles and settles in runner 2's hand
+  let bp,ba;if(tt<TH){bp=h1;ba=-0.35+Math.sin(ph1)*0.25*w1;}
+  else{const e=tt-TH,m=IKE.io(ik01(e,0,0.25));bp=ikP(h1,h2,m);ba=-0.2+Math.sin(ph2)*0.25*w2+0.7*Math.exp(-e*3.2)*Math.sin(e*13);}
+  ikBaton(g,bp,ba,rs);
+  if(s===0&&tt>=TH-0.05&&tt<6.9){const e=tt-TH+0.05,sc=e<0.45?IKE.back(ik01(e,0,0.45)):1,al=1-ik01(tt,6.4,6.9);g.save();g.globalAlpha=al;pill(g,'تسليم العصا',Xf(199)-FS*5.2,H*0.15,Math.max(12,FS*0.95)*sc,'#f2b705','#3d2a00');g.restore();}
+  // the maths
+  const X=NL(g,x0,x1,y,0,400,{ticks:[0,100,200,300,400]});
+  const dimA=s>=1?0.4:1;
+  IV(g,X,y-FS*1.6,0,200,{c:C.sky,ca:1,cb:1,lab:'الأول',p:s===0?IKE.io(p):1,a:dimA});
+  IV(g,X,y-FS*2.6,198,400,{c:C.goldd,ca:1,cb:1,lab:'الثاني',p:s===0?IKE.io(cl(p*1.5-0.4,0,1)):1,a:dimA});
+  if(s>=1)IV(g,X,y+FS*2.4,0,400,{c:C.green,ca:1,cb:1,lab:'الاتحاد',m:'[0 , 400]',below:1,p:s===1?IKE.io(p):1,a:s>1?0.35:1});
+  if(s>=2){const bx=W*0.3,by=H*0.74,bw=W*0.4,bh=H*0.2;card(g,bx,by,bw,bh,'#fff8e0');
+   const Z=NL(g,bx+FS*1.5,bx+bw-FS*1.5,by+bh*0.62,194,204,{ticks:[196,198,200,202]});
+   IV(g,Z,by+bh*0.62,198,200,{c:C.red,ca:1,cb:1,lab:'التقاطع',m:'[198 , 200]',p:IKE.io(p)});
+   seg(g,Xf(199),y,bx+bw/2,by,{c:C.red,dash:[6,5]});}
+  g.restore();
+  // light: one focal point per beat
+  let lf,lr,la;
+  if(s===0){const fl=[[0,'r1'],[3.9,'r1'],[4.9,'zone'],[6.4,'zone'],[7.4,'r2'],[10.6,'r2'],[11.6,'mid']];let i=0;while(i<fl.length-2&&tt>=fl[i+1][0])i++;
+   const a=fl[i],b=fl[i+1],w=IKE.io(ik01(tt,a[0],b[0]));const pa=F[a[1]],pb=F[b[1]];lf=toS(a[1]===b[1]?pa:ikP(pa,pb,w));
+   lr=rs*cam.z*ikL(2.2,1.5,IKE.sine(ik01(tt,4.4,5.4))*(1-ik01(tt,6.4,7.4)));la=0.17*(1-ik01(tt,10.6,11.6))+0.04;}
+  else{lf=toS(s===1?F.union:F.card);lr=Math.min(W,H)*(s===1?0.42:0.3);la=0.16*IKE.sine(ik01(ts,0,1.2));}
+  ikSpot(g,W,H,lf,lr,la);
+  // dip to white at the loop seam
+  if(s===0){const wa=Math.max(ik01(tt,11.5,12),1-ik01(tt,0,0.45));if(wa>0.001){g.save();g.fillStyle='rgba(255,255,255,'+wa+')';g.fillRect(0,0,W,Math.min(H,Math.max(0,toS([0,H*0.36])[1])));g.restore();}}
+  // sound cues (only on the open problem, step 0)
+  if(live&&s===0){const pt=IKST.tt,cross=c=>pt>=0&&pt<c&&tt>=c;
+   if(cross(0.4))IKS.tick();if(cross(0.9))IKS.whoosh(1.6,0.1);if(cross(3.9))IKS.whoosh(1.3,0.13);if(cross(TH))IKS.hit();if(cross(6.4))IKS.whoosh(1.3,0.11);if(TF>0&&cross(TF))IKS.chime();
+   const fade=1-IKE.sine(ik01(tt,4.6,5.3))+ik01(tt,TH,TH+0.3);const fv=0.05*Math.min(1,fade);
+   if(Math.floor(ph1/Math.PI)!==Math.floor(IKST.ph1/Math.PI)&&w1>0.25)IKS.step(fv*w1);
+   if(Math.floor(ph2/Math.PI)!==Math.floor(IKST.ph2/Math.PI)&&w2>0.25)IKS.step(fv*w2);
+   IKST.ph1=ph1;IKST.ph2=ph2;}
+  IKST.tt=tt;
+ };})();
+
 /* ===== chapters order ===== */
 P.forEach(pr=>{pr.ch=pr.ch||chOfPage(pr.page);pr.num=+(pr.sq||0);});
 P.sort((a,b)=>a.ch-b.ch||a.page-b.page||(a.ex?0:1)-(b.ex?0:1)||a.num-b.num);
@@ -2348,13 +2496,7 @@ go(0);requestAnimationFrame(loop);
 (function(){if(typeof CH!=='undefined')return;try{const ps=P.map(p=>+p.page).filter(x=>x);document.getElementById('pgr').textContent='من ص '+Math.min(...ps)+' إلى ص '+Math.max(...ps);}catch(e){}})();
 (function(){const mq=matchMedia('(orientation:portrait) and (max-width:820px)');const rs=renderSteps;
 let lastK=-1,lastS=-1;renderSteps=function(){const el=document.getElementById('steps');const o=el.querySelector('.st.cur');const oh=o?o.outerHTML:null;const same=(lastK===cur);const back=same&&step<lastS;rs.apply(this,arguments);if(same&&oh&&step!==lastS){const n=el.querySelector('.st.cur');if(n){n.classList.toggle('back',back);const t=document.createElement('div');t.innerHTML=oh;const g=t.firstChild;g.classList.remove('cur');g.classList.add('gone');if(back)g.classList.add('back');el.insertBefore(g,el.firstChild);setTimeout(()=>{g.remove();},520);}}lastK=cur;lastS=step;const was=document.body.classList.contains('solving');document.body.classList.toggle('solving',step>0);if(!mq.matches)return;if(step>0&&!was)window.scrollTo(0,0);if(step>0){requestAnimationFrame(()=>{const c=document.querySelector('#steps .st.cur');if(c)c.scrollIntoView({block:'nearest',behavior:'smooth'});});}else window.scrollTo(0,0);};})();
-if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload();}});addEventListener('load',()=>{0&&navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});}).catch(()=>{});});}
-</script>
-<script>
-(function(){if(!/sheet/.test(location.search))return;const st=(location.search.match(/st=(\w+)/)||[])[1]||'last';const from=+((location.search.match(/from=(\d+)/)||[])[1]||0),cnt=+((location.search.match(/n=(\d+)/)||[])[1]||12);
-document.body.innerHTML='<div id="grid" style="display:grid;grid-template-columns:repeat('+((location.search.match(/cols=(\d+)/)||[])[1]||3)+',1fr);gap:6px;padding:6px;background:#222"></div>';const G=document.getElementById('grid');
-P.slice(from,from+cnt).forEach((pr,i)=>{const k=from+i;const w=+((location.search.match(/[?&]w=(\d+)/)||[])[1]||480),h=+((location.search.match(/[?&]h=(\d+)/)||[])[1]||330);const c=document.createElement('canvas');c.width=w;c.height=h;c.style.width='100%';const d=document.createElement('div');d.style.cssText='background:#fff;position:relative';const l=document.createElement('div');l.textContent=(k+1)+' '+pr.tab;l.style.cssText='position:absolute;top:0;right:0;background:#000;color:#ff0;font:bold 14px sans-serif;padding:2px 6px';d.appendChild(c);d.appendChild(l);G.appendChild(d);
- const gg=c.getContext('2d');cur=k;W=w;H=h;FS=cl(Math.min(w/38,h/24),12,44);const s=st==='last'?pr.steps.length-1:+st;const v=pr.slider?pr.slider.def:0;gg.fillStyle='#fff';gg.fillRect(0,0,w,h);try{pr.draw(gg,w,h,s,1,+((location.search.match(/[?&]t=([\d.]+)/)||[])[1]||3.3),v);}catch(e){gg.fillStyle='red';gg.fillText(String(e),10,20);}});})();
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload();}});addEventListener('load',()=>{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});}).catch(()=>{});});}
 </script>
 </body>
 </html>
